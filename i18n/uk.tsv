@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Якщо ви її зміните, наступна синхронізація заповнить нову папку. Стара папка залишиться без змін.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Якщо iPhone запитає доступ до ваших даних iCloud в інтернеті, один раз виберіть «Дозволити». Потім зачекайте: Apple може знадобитися хвилина.
 	In its settings, sign out, or unlink this computer.	У його налаштуваннях вийдіть з облікового запису або від’єднайте цей комп’ютер.
-	Included	Включено
 	Its first sync starts after you choose the folders for this computer.	Перша синхронізація почнеться, коли ви виберете папки для цього комп’ютера.
 	kDrive did not give the list of your drives: {error}	kDrive не надав список ваших дисків: {error}
 	Keep the folder on this computer	Залишити папку на цьому комп’ютері
@@ -217,7 +216,6 @@
 	Nothing yet.	Поки нічого.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Раз на день DriveCraft перевіряє на GitHub, чи є нова версія. Він не надсилає жодних даних про вас. Homebrew, Scoop, Flatpak і AUR оновлюють DriveCraft самі.
 	Only on this computer. This folder does not sync.	Лише на цьому комп’ютері. Ця папка не синхронізується.
-	Only online	Лише в хмарі
 	Open	Відкрити
 	Open DriveCraft	Відкрити DriveCraft
 	Open DriveCraft folder	Відкрити папку DriveCraft
@@ -269,10 +267,7 @@
 	Sync now	Синхронізувати зараз
 	Sync problem	Проблема синхронізації
 	Sync problem in {name}	Проблема синхронізації в {name}
-	Sync to this computer	Синхронізувати з цим комп’ютером
-	Sync {name} to this computer	Синхронізувати {name} з цим комп’ютером
 	Sync, appearance, and language, for all accounts.	Синхронізація, вигляд і мова для всіх облікових записів.
-	Synced	Синхронізовано
 	Syncing {name}	Синхронізація {name}
 	Syncing {name} now	Зараз синхронізується {name}
 	Syncing · {status}	Синхронізація · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} ГБ
 unit	{n} KB	{n} КБ
 unit	{n} MB	{n} МБ
 unit	{n} TB	{n} ТБ
+	"{file}" is now on this computer.	«{file}» тепер на цьому комп’ютері.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	«{file}» лише в хмарі, але на цьому комп’ютері є файл із такою назвою. DriveCraft дає локальному файлу назву конфлікту й синхронізує його.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Не вдається отримати вміст папки «{folder}» у хмарі, тому її файли-заповнювачі не змінюються: {error}
+	Cannot open {file}: {error}	Не вдається відкрити {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Не вдається видалити файли-заповнювачі папки {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Не вдається оновити файл-заповнювач {path}: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft не знає цього файлу-заповнювача. Наступна синхронізація оновить файли-заповнювачі.
+	cannot read the list of the files that are only online	не вдається прочитати список файлів, які є лише в хмарі
+	this file is not in the folder of an account	цей файл не в папці жодного облікового запису
+	this is not a placeholder of DriveCraft	це не файл-заповнювач DriveCraft
+	On demand	На вимогу
+	A parent folder has files on demand, so this folder has them too	Батьківська папка має файли на вимогу, тому ця папка теж
+	The files show as placeholders. A file downloads when you open its placeholder.	Файли показуються як файли-заповнювачі. Файл завантажується, коли ви відкриваєте його файл-заповнювач.
+	"{file}" is deleted online too.	«{file}» видалено й у хмарі.
+	"{file}" is now "{target}" online too.	«{file}» тепер і в хмарі «{target}».
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	«{file}» залишається на цьому комп’ютері, бо DriveCraft не може порівняти його з файлом у хмарі: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Після наступної синхронізації файли, які такі самі, як у хмарі, знову стануть файлами-заповнювачами.
+	All files of the folder are on this computer.	Усі файли папки є на цьому комп’ютері.
+	Cannot delete the files online: {error}	Не вдається видалити файли в хмарі: {error}
+	Cannot delete {file} online: {error}	Не вдається видалити {file} у хмарі: {error}
+	Cannot download {file}: {error}	Не вдається завантажити {file}: {error}
+	Cannot free the space of {file}: {error}	Не вдається звільнити місце файлу {file}: {error}
+	Cannot free up space: {error}	Не вдається звільнити місце: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Не вдається перемістити {file} до {target} у хмарі, бо {target} вже є в хмарі.
+	Cannot move {file} to {target} online: {error}	Не вдається перемістити {file} до {target} у хмарі: {error}
+	Delete online	Видалити в хмарі
+	Downloading "{file}"…	Завантаження «{file}»…
+	Keep online	Залишити в хмарі
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	Файли ще в хмарі. Видалити їх і в хмарі? {provider} не має кошика: ви не зможете повернути файли.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	Файли ще в хмарі. Видалити їх і в хмарі? {provider} зберігає видалені файли в кошику кілька днів.
+	The files stay online. Their placeholders come back at the next sync.	Файли залишаються в хмарі. Їхні файли-заповнювачі повернуться під час наступної синхронізації.
+	The folder is not on this computer.	Папки немає на цьому комп’ютері.
+	The placeholders come back at the next sync.	Файли-заповнювачі повернуться під час наступної синхронізації.
+	the provider gave no modification time	постачальник не надав часу зміни
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	постачальник не має для цього файлу ні хешу, ні часу зміни, тому DriveCraft не може його порівняти
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Місце {n} файлу звільнено. Файл тепер лише в хмарі.|Місце {n} файлів звільнено. Файли тепер лише в хмарі.|Місце {n} файлів звільнено. Файли тепер лише в хмарі.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Ви видалили {n} файл-заповнювач. DriveCraft запитає, перш ніж видалити файл у хмарі.|Ви видалили {n} файли-заповнювачі. DriveCraft запитає, перш ніж видалити файли в хмарі.|Ви видалили {n} файлів-заповнювачів. DriveCraft запитає, перш ніж видалити файли в хмарі.
+@plural	and {n} more|and {n} more	і ще {n}|і ще {n}|і ще {n}
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} файл залишається на цьому комп’ютері, бо він не такий, як файл у хмарі.|{n} файли залишаються на цьому комп’ютері, бо вони не такі, як файли в хмарі.|{n} файлів залишаються на цьому комп’ютері, бо вони не такі, як файли в хмарі.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} файл-заповнювач видалено в {name}|{n} файли-заповнювачі видалено в {name}|{n} файлів-заповнювачів видалено в {name}
+	A folder in this folder syncs. Set that folder to Off first.	Папка в цій папці синхронізується. Спочатку встановіть для неї «Вимк.».
+	Frees space at next sync	Буде звільнено
+	Off	Вимк.
+	On	Увімк.
+	You can select this after the next sync.	Ви зможете вибрати це після наступної синхронізації.
+	{name}: {state}	{name}: {state}
+	Files in the root	Файли в кореневій папці
+	The files in the root of the account sync to this computer.	Файли в кореневій папці облікового запису синхронізуються з цим комп’ютером.
+	The file opens when the download is complete.	Файл відкриється, коли завантаження завершиться.
+	{done} of {total}	{done} з {total}
+@plural	Downloading {n} file|Downloading {n} files	Завантаження {n} файлу|Завантаження {n} файлів|Завантаження {n} файлів
+	Freeing up space…	Звільнення місця…
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Звільнення місця: {done} з {n} файлу|Звільнення місця: {done} з {n} файлів|Звільнення місця: {done} з {n} файлів
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	«{file}» залишається на цьому комп’ютері, бо його папка не має файлів на вимогу. Спочатку встановіть для папки «На вимогу».
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	«{folder}» — це папка. Щоб завантажити всі її файли, встановіть для неї «Увімк.» у DriveCraft.
+	Keep only online	Залишити лише в хмарі
+	Keep the files of {name} only online	Залишити файли {name} лише в хмарі

@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Se la cambi, la prossima sincronizzazione riempie la nuova cartella. La vecchia cartella resta com'è.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Se iPhone chiede l'accesso ai tuoi dati di iCloud sul web, tocca "Consenti" una volta. Poi attendi: Apple può impiegare un minuto.
 	In its settings, sign out, or unlink this computer.	Nelle sue impostazioni, esci dall'account o scollega questo computer.
-	Included	Inclusa
 	Its first sync starts after you choose the folders for this computer.	La sua prima sincronizzazione inizia dopo che hai scelto le cartelle per questo computer.
 	kDrive did not give the list of your drives: {error}	kDrive non ha fornito l'elenco dei tuoi drive: {error}
 	Keep the folder on this computer	Mantieni la cartella su questo computer
@@ -217,7 +216,6 @@
 	Nothing yet.	Ancora niente.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Una volta al giorno, DriveCraft chiede a GitHub se c'è una nuova versione. Non invia nessun dato su di te. Homebrew, Scoop, Flatpak e AUR aggiornano DriveCraft da soli.
 	Only on this computer. This folder does not sync.	Solo su questo computer. Questa cartella non si sincronizza.
-	Only online	Solo online
 	Open	Apri
 	Open DriveCraft	Apri DriveCraft
 	Open DriveCraft folder	Apri la cartella DriveCraft
@@ -269,10 +267,7 @@
 	Sync now	Sincronizza ora
 	Sync problem	Problema di sincronizzazione
 	Sync problem in {name}	Problema di sincronizzazione in {name}
-	Sync to this computer	Sincronizza su questo computer
-	Sync {name} to this computer	Sincronizza {name} su questo computer
 	Sync, appearance, and language, for all accounts.	Sincronizzazione, aspetto e lingua, per tutti gli account.
-	Synced	Sincronizzata
 	Syncing {name}	Sincronizzazione di {name}
 	Syncing {name} now	Sincronizzazione di {name} in corso
 	Syncing · {status}	Sincronizzazione · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} GB
 unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
+	"{file}" is now on this computer.	"{file}" ora è su questo computer.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" è solo online, ma su questo computer c’è un file con questo nome. DriveCraft dà al file locale un nome di conflitto e lo sincronizza.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Impossibile elencare "{folder}" online, quindi i suoi segnaposto restano invariati: {error}
+	Cannot open {file}: {error}	Impossibile aprire {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Impossibile rimuovere i segnaposto di {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Impossibile aggiornare il segnaposto di {path}: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft non conosce questo segnaposto. La prossima sincronizzazione aggiorna i segnaposto.
+	cannot read the list of the files that are only online	impossibile leggere l’elenco dei file che sono solo online
+	this file is not in the folder of an account	questo file non è nella cartella di un account
+	this is not a placeholder of DriveCraft	questo non è un segnaposto di DriveCraft
+	On demand	Su richiesta
+	A parent folder has files on demand, so this folder has them too	Una cartella superiore ha i file su richiesta, quindi anche questa cartella
+	The files show as placeholders. A file downloads when you open its placeholder.	I file appaiono come segnaposto. Un file si scarica quando apri il suo segnaposto.
+	"{file}" is deleted online too.	"{file}" è eliminato anche online.
+	"{file}" is now "{target}" online too.	"{file}" ora è "{target}" anche online.
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	"{file}" resta su questo computer, perché DriveCraft non può confrontarlo con il file online: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Dopo la prossima sincronizzazione, i file uguali a quelli online tornano segnaposto.
+	All files of the folder are on this computer.	Tutti i file della cartella sono su questo computer.
+	Cannot delete the files online: {error}	Impossibile eliminare i file online: {error}
+	Cannot delete {file} online: {error}	Impossibile eliminare {file} online: {error}
+	Cannot download {file}: {error}	Impossibile scaricare {file}: {error}
+	Cannot free the space of {file}: {error}	Impossibile liberare lo spazio di {file}: {error}
+	Cannot free up space: {error}	Impossibile liberare spazio: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Impossibile spostare {file} in {target} online, perché {target} esiste online.
+	Cannot move {file} to {target} online: {error}	Impossibile spostare {file} in {target} online: {error}
+	Delete online	Elimina online
+	Downloading "{file}"…	Download di "{file}"…
+	Keep online	Mantieni online
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	I file sono ancora online. Vuoi eliminarli anche online? {provider} non ha un cestino: non puoi recuperare i file.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	I file sono ancora online. Vuoi eliminarli anche online? {provider} tiene i file eliminati nel cestino per alcuni giorni.
+	The files stay online. Their placeholders come back at the next sync.	I file restano online. I loro segnaposto tornano alla prossima sincronizzazione.
+	The folder is not on this computer.	La cartella non è su questo computer.
+	The placeholders come back at the next sync.	I segnaposto tornano alla prossima sincronizzazione.
+	the provider gave no modification time	il provider non ha dato una data di modifica
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	il provider non ha né hash né data di modifica per questo file, quindi DriveCraft non può confrontarlo
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Lo spazio di {n} file è libero. Il file ora è solo online.|Lo spazio di {n} file è libero. I file ora sono solo online.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Hai eliminato {n} segnaposto. DriveCraft chiede prima di eliminare il file online.|Hai eliminato {n} segnaposto. DriveCraft chiede prima di eliminare i file online.
+@plural	and {n} more|and {n} more	e {n} altro|e altri {n}
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} file resta su questo computer, perché non è uguale al file online.|{n} file restano su questo computer, perché non sono uguali ai file online.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} segnaposto eliminato in {name}|{n} segnaposto eliminati in {name}
+	A folder in this folder syncs. Set that folder to Off first.	Una cartella in questa cartella è sincronizzata. Prima imposta quella cartella su Disattivato.
+	Frees space at next sync	Da liberare
+	Off	Disattivato
+	On	Attivato
+	You can select this after the next sync.	Puoi sceglierlo dopo la prossima sincronizzazione.
+	{name}: {state}	{name}: {state}
+	Files in the root	File nella cartella principale
+	The files in the root of the account sync to this computer.	I file nella cartella principale dell’account sono sincronizzati su questo computer.
+	The file opens when the download is complete.	Il file si apre al termine del download.
+	{done} of {total}	{done} di {total}
+@plural	Downloading {n} file|Downloading {n} files	Download di {n} file|Download di {n} file
+	Freeing up space…	Liberazione dello spazio…
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Liberazione dello spazio: {done} di {n} file|Liberazione dello spazio: {done} di {n} file
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	"{file}" resta su questo computer, perché la sua cartella non ha file su richiesta. Prima imposta la cartella su Su richiesta.
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" è una cartella. Per scaricare tutti i suoi file, impostala su Attivato in DriveCraft.
+	Keep only online	Mantieni solo online
+	Keep the files of {name} only online	Mantieni i file di {name} solo online

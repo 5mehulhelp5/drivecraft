@@ -16,7 +16,7 @@
     </p>
     <p>
       DriveCraft keeps real copies of your cloud files in a folder on your computer, and syncs them in both directions.
-      You select the folders that sync. The other folders stay only online.
+      You select the folders that sync. The other folders stay only online, or show a placeholder for each file that downloads when you open it.
     </p>
     <p>It works with these clouds:</p>
     <ul>
@@ -38,7 +38,7 @@
     <p>Highlights:</p>
     <ul>
       <li>More than one account at a time. Each account syncs to a folder of its own in ~/DriveCraft.</li>
-      <li>A switch for each folder: on, it syncs to this computer; off, it stays only online.</li>
+      <li>Three choices for each folder: On, it syncs to this computer; Off, it stays only online; On demand, it shows placeholders, and a file downloads when you open it.</li>
       <li>After a sign-in, nothing downloads until you select the folders and start the first sync.</li>
       <li>A missing folder stops the sync, so it cannot delete your files online.</li>
       <li>A file that changed on both sides keeps both versions.</li>
@@ -59,7 +59,7 @@
       <image>https://drivecraft.fabrizioballiano.com/screenshots/add-account.png</image>
     </screenshot>
     <screenshot>
-      <caption>Select the folders that sync to this computer</caption>
+      <caption>Select the folders that sync, stay only online, or have files on demand</caption>
       <image>https://drivecraft.fabrizioballiano.com/screenshots/account-folders.png</image>
     </screenshot>
     <screenshot>

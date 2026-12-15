@@ -35,7 +35,7 @@ DriveCraft runs on macOS, Windows, and Linux. For the sync, it uses
 [rclone](https://rclone.org), a tool that people trust with their files for
 more than ten years. DriveCraft includes rclone, so you install nothing else.
 
-<p align="center"><img src="docs/demo.webp" width="800" alt="DriveCraft adds a Work account: you select its folders, start the sync, and see each file while it downloads" /></p>
+<p align="center"><img src="docs/demo.webp" width="800" alt="DriveCraft adds a Work account: you select its folders, start the sync, and see each file while it downloads. Then a folder gets files on demand, and a file downloads when you open its placeholder" /></p>
 
 ## Highlights
 
@@ -47,8 +47,11 @@ more than ten years. DriveCraft includes rclone, so you install nothing else.
   browser, so it starts quickly and uses little memory.
 - **Many clouds, many accounts.** Each account syncs to a folder of its own
   in `~/DriveCraft`, so the accounts never mix.
-- **Selective sync.** A switch for each folder: on, it syncs to this
-  computer; off, it stays only online.
+- **Selective sync.** Three choices for each folder: **On**, it syncs to
+  this computer; **Off**, it stays only online; **On demand**, see below.
+- **Files on demand.** A folder can show a placeholder for each file. A file
+  downloads when you open it, and **Keep only online** makes it a placeholder
+  again, also from the right-click menu.
 - **You choose first.** After a sign-in, nothing downloads until you select
   the folders and start the first sync.
 - **Live activity.** See each file while it transfers, and each file that a
@@ -145,7 +148,7 @@ Download a package for your computer (x64 or Arm) from the
    [Change from the official app](#change-from-the-official-app) first.
 2. Start DriveCraft, and select your cloud. Sign in in the browser window
    that opens.
-3. Switch off the folders that you want only online, then select
+3. Set the folders that you want only online to **Off**, then select
    **Start sync**.
 4. To add one more account, select **Add account** in the sidebar.
 
@@ -177,7 +180,7 @@ cargo test -p drivecraft screenshots -- --ignored
 
 To test the tray icon on Linux in a Wayland session and in an X11 session, run `scripts/tray-test.sh`. It needs Docker, and writes screenshots and logs to `target/tray-test/`.
 
-To make `docs/demo.webp` again, run `scripts/demo-animation.sh` (it needs ImageMagick). To make the store screenshots in `docs/screenshots` again, run `scripts/store-screenshots.sh` (it needs ImageMagick). To make `docs/social-preview.png` again, run `scripts/social-preview.sh` (it needs ImageMagick).
+To make `docs/demo.webp` again, run `scripts/demo-animation.sh` (it needs ImageMagick). To make the store screenshots in `docs/screenshots` again, run `scripts/store-screenshots.sh` (it needs ImageMagick); it also copies the Overview screenshot to `docs/screenshot.png`, the screenshot of the website. To make `docs/social-preview.png` again, run `scripts/social-preview.sh` (it needs ImageMagick).
 
 ## Languages
 
@@ -214,18 +217,18 @@ When DriveCraft has downloaded your files, you can delete the old folder.
 ## How it works
 
 DriveCraft keeps one local folder for each account, with real copies of your files.
-It works like the official OneDrive client before "Files On-Demand", or like selective sync in Dropbox.
+Each folder syncs to this computer, stays only online, or has [files on demand](#files-on-demand): placeholders that download when you open them.
 
 - `~/DriveCraft` holds one folder for each account. The folder has the name of the provider: the first OneDrive account gets `~/DriveCraft/OneDrive`, the next one `~/DriveCraft/OneDrive 2`, a Dropbox account `~/DriveCraft/Dropbox`. You can rename an account; its folder does not change.
   No other client uses this name, so the folders of DriveCraft and of other clients never collide.
   You cannot select `~/DriveCraft` itself as the folder of an account. The folders of two accounts must not be the same, and one must not be inside the other.
-- In **Folders**, each switch selects a folder that syncs to this computer.
-  A folder that is off is not on this computer. It stays only online.
+- In **Folders**, each folder has three choices: **Off**, **On demand**, and **On**.
+  A folder that is **On** syncs to this computer. A folder that is **Off** is not on this computer. It stays only online.
 - The files in the root of the account always sync.
 - A new account starts with all top-level folders on. DriveCraft does not sync it yet: it opens **Folders** of the account.
-  Switch off the folders that you want only online, then click **Start sync**. Only then does the first download start.
-- When you switch a folder off, the next sync uploads all local changes first. Then it deletes the local copy. The files stay online.
-- The Personal Vault of OneDrive does not sync: Microsoft does not let other apps read it. DriveCraft usually finds it when you add the account, else at the first sync. Then it switches the vault off in **Folders**. If you switch it on, DriveCraft tries it again at the next sync. The name of the vault depends on the language of the account.
+  Set the folders that you want only online to **Off**, then click **Start sync**. Only then does the first download start.
+- When you set a folder to **Off**, the next sync uploads all local changes first. Then it deletes the local copy. The files stay online.
+- The Personal Vault of OneDrive does not sync: Microsoft does not let other apps read it. DriveCraft usually finds it when you add the account, else at the first sync. Then it sets the vault to **Off** in **Folders**. If you set it to **On**, DriveCraft tries it again at the next sync. The name of the vault depends on the language of the account.
 - When you make a new top-level folder in the local folder, it does not sync immediately. **Overview** shows the new folder.
   Select **Sync** to upload it. Select **Do not sync** to keep it only on this computer.
   The **Account** tab shows the folders that are only on this computer. You can sync them there later.
@@ -263,6 +266,26 @@ DriveCraft refuses a folder that a different cloud app syncs, because two apps t
 Google Drive for desktop on Windows uses a separate drive letter (for example `G:`). DriveCraft refuses the root of that drive, but not yet a folder inside it.
 
 DriveCraft does the check when you select a folder, and again before each sync.
+
+## Files on demand
+
+A folder can be **On demand**. Its files stay online, and the folder on this computer has a placeholder for each file. A file downloads only when you open it.
+
+- In **Folders**, select **On demand** in the row of a folder. You can select it for a folder that is **Off** or **On**. For a folder that is **On**, the sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder.
+- The first row of **Folders**, **Files in the root**, is for the files that are not in a folder. It has **On demand** and **On**.
+- A placeholder is an empty file with the name of the file and `.drivecraft` at the end, for example `report.pdf.drivecraft`. It uses no space. Its icon shows the DriveCraft cloud on a page.
+- A subfolder that you did not open is one placeholder too, for example `2019.drivecraft`. DriveCraft lists its content online only when you open it.
+- **To open a file**, double-click its placeholder. DriveCraft downloads the file in the background, then opens it with its default app. **Overview** shows the progress, and Finder shows it on the icon of the placeholder (macOS). A folder placeholder becomes a real folder with placeholders, and opens in the file manager. You can also remove `.drivecraft` from the name of a file placeholder: the file downloads.
+- **To download without opening**, right-click placeholders and select **DriveCraft: Download** (macOS, in **Quick Actions** or **Services**) or **Download** (Windows).
+- A downloaded file syncs like any other file. A new file that you save in the folder syncs too. For example, if you open a zip file and your system unzips it next to the zip file, the new folder syncs.
+- **To free the space of files**, select **Keep only online**: under the name of the folder in **Folders**, or in the right-click menu of files and folders (**DriveCraft: Keep Only Online** on macOS, **Keep only online** on Windows). The sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder. **Overview** shows the progress. DriveCraft compares each file with the online file by its hash. A provider without hashes (MEGA, iCloud Drive, SFTP without hashes) has no hash to compare, so DriveCraft uses the file lists of the last sync: the file must have the same size and modification time on both sides. A file with changes that did not sync stays on this computer.
+- When you rename or move a placeholder, the next sync renames or moves the file online.
+- When you delete a placeholder, the next sync deletes the file online. DriveCraft asks first, in **Overview**, when you delete a folder placeholder or more than 20 placeholders at once. It always asks for SFTP, S3, HiDrive, iCloud Drive, Nextcloud, and pixeldrain: these providers have no online trash, or DriveCraft does not know if they have one. Select **Keep online** to get the placeholders back.
+- If you save a file with the name of a file that is only online, DriveCraft gives your file a conflict name, for example `report.conflict1.pdf`, and syncs it. The online file stays.
+- Programs see the name of the placeholder, not the name of the file: an open dialog or a search shows `report.pdf.drivecraft`. Open the placeholder in the file manager first.
+- On macOS, Finder always shows `.drivecraft`. macOS never hides an extension when the rest of the name ends with another extension (`report.pdf`), to stop fake names such as `invoice.pdf.app`. Windows hides `.drivecraft` when "File name extensions" is off in File Explorer.
+- DriveCraft registers the file type `.drivecraft` on macOS, Windows, and Linux. The Flatpak and the Linux packages register it at the install; the Windows installer, the zip, the tar.gz, and the AppImage register it when DriveCraft starts. Linux has no right-click items: each file manager has its own format. Use **Keep only online** in the app.
+- The right-click items are menu items only. They add no process in the background and no login item. On macOS, if they do not show, turn them on in **System Settings > Keyboard > Keyboard Shortcuts > Services > Files and Folders**.
 
 When a sync finds a file with different content on the two sides, and there is no earlier sync to compare with, DriveCraft keeps the newer version. This occurs at the first sync, after a change of folders, and after **Full resync**.
 
@@ -307,7 +330,7 @@ DriveCraft does not write a new sync engine. rclone does the sign-in and the syn
 
 You can. DriveCraft uses the same rclone. It adds these parts:
 
-- A sign-in for each provider, and a switch for each folder.
+- A sign-in for each provider, and three choices for each folder.
 - Checks before each sync. For example, a missing local folder stops the sync, and a change of folders starts a full resync.
 - Safe settings for bisync. A full resync keeps the newer version, and a file that changed on both sides keeps both versions.
 - A tray icon, a sync at an interval, and a list of each file that a sync changed.
@@ -319,7 +342,7 @@ A two-way sync also syncs deletes. When you delete a file on this computer, the 
 
 - A missing local folder stops the sync.
 - A full resync never deletes files.
-- Before DriveCraft removes the local copy of a folder that you switched off, it uploads the changes in that folder.
+- Before DriveCraft removes the local copy of a folder that you set to **Off**, it uploads the changes in that folder.
 - DriveCraft refuses the folders of other cloud apps.
 
 DriveCraft is a new project. Keep a backup of the files that you cannot lose. Most providers also keep deleted files in an online recycle bin for some days.
@@ -330,7 +353,8 @@ DriveCraft keeps both versions. The newer version keeps the name. The other vers
 
 ### Does DriveCraft have placeholder files, like Files On-Demand?
 
-No. Each folder that syncs has real copies of the files. A folder that you switch off stays only online. Placeholder files are in phase 3 of the [plan](#plan).
+Yes. Make a folder **On demand**, and DriveCraft shows a placeholder for each file. A file downloads when you open its placeholder. See [Files on demand](#files-on-demand).
+The placeholders have the suffix `.drivecraft`, so programs other than the file manager see that name. Placeholders with the real name of the file need the integration with Finder and Explorer of phase 3 of the [plan](#plan).
 
 ### How fast does a change sync?
 
@@ -570,7 +594,7 @@ The links open the project that is selected at the top of the Google Cloud page.
 
 - Phase 1 (this version): one or more accounts of OneDrive, Google Drive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP, S3, and pixeldrain; one local folder for each account with selective sync; sync at an interval.
 - Phase 2: tray icon, immediate sync when a local file changes, notifications, a conflict window.
-- Phase 3: integration with Finder and Explorer (status icons, placeholder files).
+- Phase 3: integration with Finder and Explorer (status icons, placeholders with the real name of the file).
 
 ## Star history
 

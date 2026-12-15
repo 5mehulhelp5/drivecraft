@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Als je de map wijzigt, vult de volgende synchronisatie de nieuwe map. De oude map blijft zoals hij is.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Als je iPhone om toegang tot je iCloud-gegevens op het web vraagt, kies dan één keer "Sta toe". Wacht daarna: Apple kan een minuut nodig hebben.
 	In its settings, sign out, or unlink this computer.	Meld je af in de instellingen van de app, of ontkoppel deze computer.
-	Included	Inbegrepen
 	Its first sync starts after you choose the folders for this computer.	De eerste synchronisatie start nadat je de mappen voor deze computer hebt gekozen.
 	kDrive did not give the list of your drives: {error}	kDrive gaf de lijst van je schijven niet: {error}
 	Keep the folder on this computer	Map op deze computer houden
@@ -217,7 +216,6 @@
 	Nothing yet.	Nog niets.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Eén keer per dag vraagt DriveCraft GitHub om een nieuwe versie. Het stuurt geen gegevens over jou. Homebrew, Scoop, Flatpak en de AUR werken DriveCraft zelf bij.
 	Only on this computer. This folder does not sync.	Alleen op deze computer. Deze map wordt niet gesynchroniseerd.
-	Only online	Alleen online
 	Open	Openen
 	Open DriveCraft	DriveCraft openen
 	Open DriveCraft folder	DriveCraft-map openen
@@ -269,10 +267,7 @@
 	Sync now	Nu synchroniseren
 	Sync problem	Synchronisatieprobleem
 	Sync problem in {name}	Synchronisatieprobleem in {name}
-	Sync to this computer	Naar deze computer synchroniseren
-	Sync {name} to this computer	{name} naar deze computer synchroniseren
 	Sync, appearance, and language, for all accounts.	Synchronisatie, weergave en taal, voor alle accounts.
-	Synced	Gesynchroniseerd
 	Syncing {name}	{name} wordt gesynchroniseerd
 	Syncing {name} now	{name} wordt nu gesynchroniseerd
 	Syncing · {status}	Synchroniseren · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} GB
 unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
+	"{file}" is now on this computer.	"{file}" staat nu op deze computer.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" staat alleen online, maar op deze computer staat een bestand met deze naam. DriveCraft geeft het lokale bestand een conflictnaam en synchroniseert het.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Kan "{folder}" online niet weergeven, dus de tijdelijke aanduidingen blijven zoals ze zijn: {error}
+	Cannot open {file}: {error}	Kan {file} niet openen: {error}
+	Cannot remove the placeholders of {folder}: {error}	Kan de tijdelijke aanduidingen van {folder} niet verwijderen: {error}
+	Cannot update the placeholder of {path}: {error}	Kan de tijdelijke aanduiding van {path} niet bijwerken: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft kent deze tijdelijke aanduiding niet. De volgende synchronisatie werkt de tijdelijke aanduidingen bij.
+	cannot read the list of the files that are only online	kan de lijst van de bestanden die alleen online staan niet lezen
+	this file is not in the folder of an account	dit bestand staat niet in de map van een account
+	this is not a placeholder of DriveCraft	dit is geen tijdelijke aanduiding van DriveCraft
+	On demand	Op aanvraag
+	A parent folder has files on demand, so this folder has them too	Een bovenliggende map heeft bestanden op aanvraag, dus deze map ook
+	The files show as placeholders. A file downloads when you open its placeholder.	De bestanden verschijnen als tijdelijke aanduidingen. Een bestand wordt gedownload als je de tijdelijke aanduiding opent.
+	"{file}" is deleted online too.	"{file}" is ook online verwijderd.
+	"{file}" is now "{target}" online too.	"{file}" is nu ook online "{target}".
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	"{file}" blijft op deze computer, omdat DriveCraft het niet met het onlinebestand kan vergelijken: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Na de volgende synchronisatie worden de bestanden die gelijk zijn aan online weer tijdelijke aanduidingen.
+	All files of the folder are on this computer.	Alle bestanden van de map staan op deze computer.
+	Cannot delete the files online: {error}	Kan de bestanden online niet verwijderen: {error}
+	Cannot delete {file} online: {error}	Kan {file} online niet verwijderen: {error}
+	Cannot download {file}: {error}	Kan {file} niet downloaden: {error}
+	Cannot free the space of {file}: {error}	Kan de ruimte van {file} niet vrijmaken: {error}
+	Cannot free up space: {error}	Kan geen ruimte vrijmaken: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Kan {file} online niet naar {target} verplaatsen, omdat {target} online bestaat.
+	Cannot move {file} to {target} online: {error}	Kan {file} online niet naar {target} verplaatsen: {error}
+	Delete online	Online verwijderen
+	Downloading "{file}"…	"{file}" wordt gedownload…
+	Keep online	Online houden
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	De bestanden staan nog online. Wil je ze ook online verwijderen? {provider} heeft geen prullenbak: je kunt de bestanden niet terugkrijgen.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	De bestanden staan nog online. Wil je ze ook online verwijderen? {provider} bewaart verwijderde bestanden enkele dagen in de prullenbak.
+	The files stay online. Their placeholders come back at the next sync.	De bestanden blijven online. Hun tijdelijke aanduidingen komen terug bij de volgende synchronisatie.
+	The folder is not on this computer.	De map staat niet op deze computer.
+	The placeholders come back at the next sync.	De tijdelijke aanduidingen komen terug bij de volgende synchronisatie.
+	the provider gave no modification time	de provider gaf geen wijzigingstijd
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	de provider heeft geen hash en geen wijzigingstijd voor dit bestand, dus DriveCraft kan het niet vergelijken
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	De ruimte van {n} bestand is vrij. Het bestand staat nu alleen online.|De ruimte van {n} bestanden is vrij. De bestanden staan nu alleen online.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Je hebt {n} tijdelijke aanduiding verwijderd. DriveCraft vraagt het eerst voordat het het bestand online verwijdert.|Je hebt {n} tijdelijke aanduidingen verwijderd. DriveCraft vraagt het eerst voordat het de bestanden online verwijdert.
+@plural	and {n} more|and {n} more	en nog {n}|en nog {n}
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} bestand blijft op deze computer, omdat het niet gelijk is aan het onlinebestand.|{n} bestanden blijven op deze computer, omdat ze niet gelijk zijn aan de onlinebestanden.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} tijdelijke aanduiding verwijderd in {name}|{n} tijdelijke aanduidingen verwijderd in {name}
+	A folder in this folder syncs. Set that folder to Off first.	Een map in deze map wordt gesynchroniseerd. Zet die map eerst op Uit.
+	Frees space at next sync	Vrijmaken gepland
+	Off	Uit
+	On	Aan
+	You can select this after the next sync.	Je kunt dit kiezen na de volgende synchronisatie.
+	{name}: {state}	{name}: {state}
+	Files in the root	Bestanden in de hoofdmap
+	The files in the root of the account sync to this computer.	De bestanden in de hoofdmap van het account worden met deze computer gesynchroniseerd.
+	The file opens when the download is complete.	Het bestand wordt geopend als de download klaar is.
+	{done} of {total}	{done} van {total}
+@plural	Downloading {n} file|Downloading {n} files	{n} bestand wordt gedownload|{n} bestanden worden gedownload
+	Freeing up space…	Ruimte vrijmaken…
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Ruimte vrijmaken: {done} van {n} bestand|Ruimte vrijmaken: {done} van {n} bestanden
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	"{file}" blijft op deze computer, omdat de map geen bestanden op aanvraag heeft. Zet de map eerst op Op aanvraag.
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" is een map. Zet de map in DriveCraft op Aan om alle bestanden te downloaden.
+	Keep only online	Alleen online houden
+	Keep the files of {name} only online	De bestanden van {name} alleen online houden

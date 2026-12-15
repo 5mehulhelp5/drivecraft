@@ -40,6 +40,8 @@ ksni = { version = "0.3", default-features = false, features = ["async-io", "blo
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSRunningApplication"] }
+# The progress bar of a placeholder download in Finder (finder_progress.rs).
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSProgress", "NSString", "NSURL"] }
 
 [build-dependencies]
 sha2 = "0.11"

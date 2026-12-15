@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Nếu bạn thay đổi, lần đồng bộ tiếp theo sẽ lấp đầy thư mục mới. Thư mục cũ vẫn giữ nguyên.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Nếu iPhone của bạn hỏi quyền truy cập dữ liệu iCloud của bạn trên web, hãy chọn "Cho phép" một lần. Sau đó chờ: Apple có thể mất một phút.
 	In its settings, sign out, or unlink this computer.	Trong phần cài đặt của ứng dụng đó, hãy đăng xuất, hoặc hủy liên kết máy tính này.
-	Included	Đã bao gồm
 	Its first sync starts after you choose the folders for this computer.	Lần đồng bộ đầu tiên của tài khoản này bắt đầu sau khi bạn chọn thư mục cho máy tính này.
 	kDrive did not give the list of your drives: {error}	kDrive không cung cấp danh sách ổ đĩa của bạn: {error}
 	Keep the folder on this computer	Giữ thư mục trên máy tính này
@@ -217,7 +216,6 @@
 	Nothing yet.	Chưa có gì.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Mỗi ngày một lần, DriveCraft hỏi GitHub về phiên bản mới. DriveCraft không gửi dữ liệu nào về bạn. Homebrew, Scoop, Flatpak và AUR tự cập nhật DriveCraft.
 	Only on this computer. This folder does not sync.	Chỉ trên máy tính này. Thư mục này không đồng bộ.
-	Only online	Chỉ trực tuyến
 	Open	Mở
 	Open DriveCraft	Mở DriveCraft
 	Open DriveCraft folder	Mở thư mục DriveCraft
@@ -269,10 +267,7 @@
 	Sync now	Đồng bộ ngay
 	Sync problem	Sự cố đồng bộ
 	Sync problem in {name}	Sự cố đồng bộ trong {name}
-	Sync to this computer	Đồng bộ về máy tính này
-	Sync {name} to this computer	Đồng bộ {name} về máy tính này
 	Sync, appearance, and language, for all accounts.	Đồng bộ, giao diện và ngôn ngữ, cho mọi tài khoản.
-	Synced	Đã đồng bộ
 	Syncing {name}	Đang đồng bộ {name}
 	Syncing {name} now	Đang đồng bộ {name} ngay bây giờ
 	Syncing · {status}	Đang đồng bộ · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} GB
 unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
+	"{file}" is now on this computer.	"{file}" giờ đã có trên máy tính này.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" chỉ có trực tuyến, nhưng trên máy tính này có một tệp cùng tên. DriveCraft đặt cho tệp cục bộ một tên xung đột và đồng bộ tệp đó.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Không thể liệt kê "{folder}" trực tuyến, nên các tệp giữ chỗ của thư mục vẫn giữ nguyên: {error}
+	Cannot open {file}: {error}	Không thể mở {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Không thể xóa các tệp giữ chỗ của {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Không thể cập nhật tệp giữ chỗ của {path}: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft không biết tệp giữ chỗ này. Lần đồng bộ tiếp theo sẽ cập nhật các tệp giữ chỗ.
+	cannot read the list of the files that are only online	không thể đọc danh sách các tệp chỉ có trực tuyến
+	this file is not in the folder of an account	tệp này không nằm trong thư mục của tài khoản nào
+	this is not a placeholder of DriveCraft	đây không phải là tệp giữ chỗ của DriveCraft
+	On demand	Theo yêu cầu
+	A parent folder has files on demand, so this folder has them too	Thư mục cha có tệp theo yêu cầu, nên thư mục này cũng vậy
+	The files show as placeholders. A file downloads when you open its placeholder.	Các tệp hiển thị dưới dạng tệp giữ chỗ. Một tệp được tải xuống khi bạn mở tệp giữ chỗ của nó.
+	"{file}" is deleted online too.	"{file}" cũng đã bị xóa trực tuyến.
+	"{file}" is now "{target}" online too.	"{file}" giờ cũng là "{target}" trực tuyến.
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	"{file}" vẫn ở trên máy tính này, vì DriveCraft không thể so sánh nó với tệp trực tuyến: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Sau lần đồng bộ tiếp theo, các tệp giống với bản trực tuyến sẽ lại thành tệp giữ chỗ.
+	All files of the folder are on this computer.	Tất cả tệp của thư mục đều có trên máy tính này.
+	Cannot delete the files online: {error}	Không thể xóa các tệp trực tuyến: {error}
+	Cannot delete {file} online: {error}	Không thể xóa {file} trực tuyến: {error}
+	Cannot download {file}: {error}	Không thể tải xuống {file}: {error}
+	Cannot free the space of {file}: {error}	Không thể giải phóng dung lượng của {file}: {error}
+	Cannot free up space: {error}	Không thể giải phóng dung lượng: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Không thể di chuyển {file} đến {target} trực tuyến, vì {target} đã có trực tuyến.
+	Cannot move {file} to {target} online: {error}	Không thể di chuyển {file} đến {target} trực tuyến: {error}
+	Delete online	Xóa trực tuyến
+	Downloading "{file}"…	Đang tải xuống "{file}"…
+	Keep online	Giữ trực tuyến
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	Các tệp vẫn còn trực tuyến. Bạn có muốn xóa chúng trực tuyến không? {provider} không có thùng rác: bạn không thể lấy lại các tệp.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	Các tệp vẫn còn trực tuyến. Bạn có muốn xóa chúng trực tuyến không? {provider} giữ các tệp đã xóa trong thùng rác vài ngày.
+	The files stay online. Their placeholders come back at the next sync.	Các tệp vẫn ở trực tuyến. Các tệp giữ chỗ của chúng sẽ trở lại ở lần đồng bộ tiếp theo.
+	The folder is not on this computer.	Thư mục không có trên máy tính này.
+	The placeholders come back at the next sync.	Các tệp giữ chỗ sẽ trở lại ở lần đồng bộ tiếp theo.
+	the provider gave no modification time	nhà cung cấp không đưa ra thời gian sửa đổi
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	nhà cung cấp không có hàm băm và thời gian sửa đổi cho tệp này, nên DriveCraft không thể so sánh nó
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Dung lượng của {n} tệp đã được giải phóng. Các tệp giờ chỉ có trực tuyến.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Bạn đã xóa {n} tệp giữ chỗ. DriveCraft sẽ hỏi trước khi xóa các tệp trực tuyến.
+@plural	and {n} more|and {n} more	và {n} mục khác
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} tệp vẫn ở trên máy tính này, vì chúng không giống với tệp trực tuyến.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	Đã xóa {n} tệp giữ chỗ trong {name}
+	A folder in this folder syncs. Set that folder to Off first.	Một thư mục trong thư mục này đang được đồng bộ. Hãy đặt thư mục đó thành Tắt trước.
+	Frees space at next sync	Sẽ giải phóng ở lần đồng bộ sau
+	Off	Tắt
+	On	Bật
+	You can select this after the next sync.	Bạn có thể chọn mục này sau lần đồng bộ tiếp theo.
+	{name}: {state}	{name}: {state}
+	Files in the root	Tệp ở thư mục gốc
+	The files in the root of the account sync to this computer.	Các tệp ở thư mục gốc của tài khoản được đồng bộ với máy tính này.
+	The file opens when the download is complete.	Tệp sẽ mở khi tải xuống xong.
+	{done} of {total}	{done} / {total}
+@plural	Downloading {n} file|Downloading {n} files	Đang tải xuống {n} tệp
+	Freeing up space…	Đang giải phóng dung lượng…
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Đang giải phóng dung lượng: {done}/{n} tệp
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	"{file}" vẫn ở trên máy tính này, vì thư mục của nó không có tệp theo yêu cầu. Hãy đặt thư mục thành Theo yêu cầu trước.
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" là một thư mục. Để tải xuống tất cả tệp của nó, hãy đặt nó thành Bật trong DriveCraft.
+	Keep only online	Chỉ giữ trực tuyến
+	Keep the files of {name} only online	Chỉ giữ trực tuyến các tệp của {name}

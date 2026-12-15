@@ -8,9 +8,14 @@ mod art;
 mod autostart;
 #[cfg(target_os = "linux")]
 mod bundled;
+mod file_type;
+#[cfg(target_os = "macos")]
+mod finder_progress;
 mod gpu;
 mod icons;
 mod instance;
+#[cfg(target_os = "macos")]
+mod open_documents;
 mod pages;
 mod theme;
 mod tray;
@@ -23,10 +28,12 @@ use std::sync::mpsc::{Receiver, channel};
 
 use drivecraft_core::i18n::{self, t, tf, tn};
 use drivecraft_core::{
-    Account, ChangeKind, Command, EngineHandle, Event, FileChange, Settings, SignInStep, Transfer,
+    Account, ChangeKind, Command, DownloadProgress, EngineHandle, Event, FileChange, Settings,
+    SignInStep, Transfer,
 };
 use eframe::egui::{self, ViewportCommand};
 
+use crate::instance::FileAction;
 use crate::tray::{Tray, TrayAction, TrayState};
 
 fn main() -> eframe::Result {
@@ -34,7 +41,12 @@ fn main() -> eframe::Result {
     #[cfg(target_os = "linux")]
     bundled::load();
     let dir = Settings::dir();
-    let (guard, show_request) = match instance::start(&dir) {
+    // The placeholders to open (`ondemand`): Windows and Linux give them as
+    // arguments after a double-click. macOS sends an Apple Event instead
+    // (`open_documents`). The right-click items of Windows give files after
+    // `--free-up` or `--download`.
+    let open = instance::files_of_args(std::env::args_os().skip(1));
+    let (guard, show_request) = match instance::start(&dir, &open) {
         Ok(instance::Start::First(guard, request)) => (Some(guard), Some(request)),
         // The running DriveCraft shows its window.
         Ok(instance::Start::Other) => return Ok(()),
@@ -49,7 +61,14 @@ fn main() -> eframe::Result {
     // After a start at login, DriveCraft waits in the tray. On Wayland, winit
     // cannot hide the window, so there the window starts minimized.
     let autostart = std::env::args().any(|a| a == autostart::ARG);
-    let hidden = autostart && tray::hides_window();
+    // A start to open a placeholder opens the file, not the window.
+    let background = autostart || !open.is_empty();
+    let hidden = background && tray::hides_window();
+    #[cfg(target_os = "macos")]
+    open_documents::install();
+    if let Err(e) = file_type::register() {
+        eprintln!("Cannot register the file type of the placeholders: {e}");
+    }
 
     let icon = art::render(art::APP_ICON, 256);
     let options = eframe::NativeOptions {
@@ -71,7 +90,7 @@ fn main() -> eframe::Result {
     let result = eframe::run_native(
         "DriveCraft",
         options,
-        Box::new(move |cc| Ok(Box::new(App::new(cc, show_request, gpu, autostart)))),
+        Box::new(move |cc| Ok(Box::new(App::new(cc, show_request, gpu, background, open)))),
     );
     // Without a GPU device, eframe returns an error. gpu.txt has no
     // confirmation, so a new start takes the next backend. It needs the lock.
@@ -281,6 +300,13 @@ struct Syncing {
 
 struct App {
     engine: EngineHandle,
+    /// The downloads of placeholders that run now.
+    downloads: Vec<DownloadProgress>,
+    /// The account folders of the right-click items (`file_type::register_menu`).
+    menu_dirs: Option<Vec<PathBuf>>,
+    /// Their progress bars in Finder.
+    #[cfg(target_os = "macos")]
+    finder_progress: finder_progress::FinderProgress,
     tray: Option<Tray>,
     tray_rx: Receiver<TrayAction>,
     quitting: bool,
@@ -369,7 +395,12 @@ impl App {
         show_request: Option<instance::ShowRequest>,
         gpu: Option<gpu::Probe>,
         autostart: bool,
+        open: Vec<(FileAction, PathBuf)>,
     ) -> Self {
+        // macOS sent the placeholders of a double-click before the window
+        // opened: as for a start at login, the window stays hidden.
+        #[cfg(target_os = "macos")]
+        let autostart = autostart || open_documents::pending();
         theme::install(&cc.egui_ctx);
         let appearance = cc
             .storage
@@ -386,6 +417,7 @@ impl App {
         let build_rclone = PathBuf::from(env!("DRIVECRAFT_BUILD_RCLONE"));
         let engine =
             drivecraft_core::spawn(Arc::new(move || ctx.request_repaint()), Some(build_rclone));
+        send_files(&engine, open);
 
         let (tray_tx, tray_rx) = channel();
         let tray = match tray::create(cc.egui_ctx.clone(), tray_tx) {
@@ -428,6 +460,10 @@ impl App {
     ) -> Self {
         App {
             engine,
+            downloads: Vec::new(),
+            menu_dirs: None,
+            #[cfg(target_os = "macos")]
+            finder_progress: Default::default(),
             tray,
             tray_rx,
             quitting: false,
@@ -679,6 +715,26 @@ impl App {
                 }
                 Event::Log { account, text } => self.add_activity(EntryKind::Info, account, text),
                 Event::UpdateAvailable(update) => self.update = Some(update),
+                // The downloaded file opens with its default program; a
+                // folder opens in the file manager.
+                Event::PlaceholderOpened { path, .. } => open_in_file_manager(&path),
+                Event::Downloads(list) => {
+                    self.downloads = list;
+                    #[cfg(target_os = "macos")]
+                    {
+                        let files: Vec<(PathBuf, u64, u64)> = self
+                            .downloads
+                            .iter()
+                            .filter_map(|d| {
+                                let a = self.account(&d.account)?;
+                                let placeholder =
+                                    format!("{}{}", d.path, drivecraft_core::ondemand::SUFFIX);
+                                Some((a.local_dir.join(placeholder), d.done, d.total.unwrap_or(0)))
+                            })
+                            .collect();
+                        self.finder_progress.update(&files);
+                    }
+                }
                 Event::Error { account, text } => {
                     // Only the first one: a later error without an account
                     // (for example, from Settings) is not about the sign-in.
@@ -695,6 +751,14 @@ impl App {
     /// New settings from the engine. A new account opens its page, so the
     /// user chooses its folders first.
     fn apply_settings(&mut self, s: Settings) {
+        // The right-click items of Windows apply to the account folders.
+        let dirs: Vec<PathBuf> = s.accounts.iter().map(|a| a.local_dir.clone()).collect();
+        if self.menu_dirs.as_ref() != Some(&dirs) {
+            if let Err(e) = file_type::register_menu(&dirs) {
+                eprintln!("Cannot register the right-click items: {e}");
+            }
+            self.menu_dirs = Some(dirs);
+        }
         let first = self.settings.is_none();
         let old: HashSet<String> = self.accounts().iter().map(|a| a.id.clone()).collect();
         let added = s
@@ -905,6 +969,18 @@ impl App {
             Status::SignIn => (TrayState::Error, t("Sign in again")),
             Status::UpToDate => (TrayState::UpToDate, t("Up to date")),
         };
+        // A placeholder download shows as a sync when nothing else does.
+        let downloading = tn(
+            self.downloads.len(),
+            "Downloading {n} file",
+            "Downloading {n} files",
+        );
+        let (state, text) = match state {
+            TrayState::UpToDate | TrayState::Idle if !self.downloads.is_empty() => {
+                (TrayState::Syncing, downloading.as_str())
+            }
+            _ => (state, text),
+        };
         let state = if self.fatal.is_some() {
             TrayState::Error
         } else {
@@ -946,9 +1022,23 @@ impl eframe::App for App {
         self.handle_tray(ctx);
         // A second start of DriveCraft asks this one to show its window.
         if let Some(request) = &mut self.show_request {
-            if request.take() {
+            let show = request.take();
+            send_files(&self.engine, request.take_open());
+            if show {
                 self.show_window(ctx);
             }
+            ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        }
+        #[cfg(target_os = "macos")]
+        {
+            let opened = open_documents::take();
+            if !opened.is_empty() && !self.window_visible {
+                // macOS brings DriveCraft to the front with the event, but
+                // its window is hidden: the focus goes back to Finder, which
+                // shows the progress of the download.
+                open_documents::give_focus_back();
+            }
+            send_files(&self.engine, opened);
             ctx.request_repaint_after(std::time::Duration::from_secs(1));
         }
         // A hidden window draws nothing. The GPU device works if the app
@@ -1014,11 +1104,35 @@ fn set_dock_icon(visible: bool) {
     } else {
         NSApplicationActivationPolicy::Accessory
     };
-    NSApplication::sharedApplication(mtm).setActivationPolicy(policy);
+    let app = NSApplication::sharedApplication(mtm);
+    app.setActivationPolicy(policy);
+    if visible {
+        // After `open_documents::give_focus_back`, macOS keeps the app
+        // hidden: its windows show only after `unhide:`.
+        app.unhide(None);
+    }
 }
 
 #[cfg(not(target_os = "macos"))]
 fn set_dock_icon(_visible: bool) {}
+
+/// Sends the files of a double-click or a right-click item to the engine.
+fn send_files(engine: &EngineHandle, files: Vec<(FileAction, PathBuf)>) {
+    let (mut free, mut download) = (Vec::new(), Vec::new());
+    for (action, path) in files {
+        match action {
+            FileAction::Open => engine.send(Command::OpenPlaceholder(path)),
+            FileAction::FreeUp => free.push(path),
+            FileAction::Download => download.push(path),
+        }
+    }
+    if !free.is_empty() {
+        engine.send(Command::FreeUpFiles(free));
+    }
+    if !download.is_empty() {
+        engine.send(Command::DownloadFiles(download));
+    }
+}
 
 fn now_hhmm() -> String {
     jiff::ZonedDateTime::now().strftime("%H:%M").to_string()
@@ -1201,6 +1315,7 @@ mod preview {
             provider: "onedrive".into(),
             local_dir: home.join("DriveCraft/Personal"),
             pinned: ["Documents".to_string(), "Photos/2026".to_string()].into(),
+            online_only: ["Music".to_string()].into(),
             pending_pin: ["Projects".to_string()].into(),
             local_only: ["Scratch".to_string()].into(),
             blocked_files: ["Mail/backup 1999.tar.gz".to_string()].into(),
@@ -1355,6 +1470,28 @@ mod preview {
     }
 
     /// The demo without the "Work" account that waits for its folders.
+    /// The states of files on demand: the files in the root are on demand
+    /// and free their space, a placeholder downloads, and the user deleted
+    /// placeholders (the question card).
+    fn demo_on_demand(page: Page) -> App {
+        let mut app = demo_synced(page);
+        if let Some(s) = &mut app.settings {
+            for a in s.accounts.iter_mut().filter(|a| a.id == "onedrive") {
+                a.root_on_demand = true;
+                a.pending_free = ["".to_string()].into();
+                a.pending_deletes =
+                    ["Music/Live 2019".to_string(), "Music/demo.mp3".to_string()].into();
+            }
+        }
+        app.downloads = vec![DownloadProgress {
+            account: "onedrive".into(),
+            path: "Music/Live 2019/concert.flac".into(),
+            done: 440 << 20,
+            total: Some(1210 << 20),
+        }];
+        app
+    }
+
     fn demo_synced(page: Page) -> App {
         let mut app = demo_app(page);
         if let Some(s) = &mut app.settings {
@@ -1528,6 +1665,29 @@ mod preview {
         });
         done.last_sync.insert("onedrive-2".into(), "15:47".into());
         frames.push(done);
+        // Files on demand: "Clients" keeps its files online, and a file
+        // downloads when the user opens its placeholder.
+        let on_demand = |app: &mut App| {
+            set_work(app, &|a| {
+                a.awaiting_selection = false;
+                a.pinned = ["Archive", "Templates"].map(String::from).into();
+                a.online_only = ["Clients".to_string()].into();
+                a.pending_pin.clear();
+            });
+            app.last_sync.insert("onedrive-2".into(), "15:52".into());
+        };
+        let mut folders = demo_app(work());
+        on_demand(&mut folders);
+        frames.push(folders);
+        let mut opening = demo_app(Page::Overview);
+        on_demand(&mut opening);
+        opening.downloads = vec![DownloadProgress {
+            account: "onedrive-2".into(),
+            path: "Clients/Acme/presentation.key".into(),
+            done: 38 << 20,
+            total: Some(96 << 20),
+        }];
+        frames.push(opening);
 
         for (i, mut app) in frames.into_iter().enumerate() {
             app.new_folders.clear();
@@ -1567,6 +1727,12 @@ mod preview {
             waiting.sync_waiting.insert("onedrive-2".into());
             shoot("overview-sync-waiting", waiting, dark);
             shoot("account-folders", demo_app(personal()), dark);
+            shoot("overview-on-demand", demo_on_demand(Page::Overview), dark);
+            shoot(
+                "account-folders-on-demand",
+                demo_on_demand(personal()),
+                dark,
+            );
             let mut account = demo_app(personal());
             account.account_tab = AccountTab::Account;
             shoot("account-settings", account, dark);
@@ -1795,6 +1961,12 @@ mod preview {
                 account.account_tab = AccountTab::Account;
                 shoot("account-settings", account, width);
                 shoot("account-folders", demo_app(personal()), width);
+                shoot("overview-on-demand", demo_on_demand(Page::Overview), width);
+                shoot(
+                    "account-folders-on-demand",
+                    demo_on_demand(personal()),
+                    width,
+                );
                 let mut confirm = demo_app(personal());
                 confirm.account_tab = AccountTab::Account;
                 confirm.sign_out = Some(SignOut {

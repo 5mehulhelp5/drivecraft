@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Jos muutat sitä, seuraava synkronointi täyttää uuden kansion. Vanha kansio säilyy ennallaan.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Jos iPhone pyytää pääsyä iCloud-tietoihisi verkossa, valitse kerran "Salli". Odota sitten: Applella voi kestää minuutti.
 	In its settings, sign out, or unlink this computer.	Kirjaudu ulos sovelluksen asetuksissa tai poista tämän tietokoneen yhteys.
-	Included	Mukana
 	Its first sync starts after you choose the folders for this computer.	Ensimmäinen synkronointi alkaa, kun olet valinnut tämän tietokoneen kansiot.
 	kDrive did not give the list of your drives: {error}	kDrive ei antanut asemiesi luetteloa: {error}
 	Keep the folder on this computer	Säilytä kansio tällä tietokoneella
@@ -217,7 +216,6 @@
 	Nothing yet.	Ei vielä mitään.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Kerran päivässä DriveCraft kysyy GitHubilta uutta versiota. Se ei lähetä sinusta tietoja. Homebrew, Scoop, Flatpak ja AUR päivittävät DriveCraftin itse.
 	Only on this computer. This folder does not sync.	Vain tällä tietokoneella. Tämä kansio ei synkronoidu.
-	Only online	Vain verkossa
 	Open	Avaa
 	Open DriveCraft	Avaa DriveCraft
 	Open DriveCraft folder	Avaa DriveCraft-kansio
@@ -269,10 +267,7 @@
 	Sync now	Synkronoi nyt
 	Sync problem	Synkronointiongelma
 	Sync problem in {name}	Synkronointiongelma: {name}
-	Sync to this computer	Synkronoi tälle tietokoneelle
-	Sync {name} to this computer	Synkronoi kansio {name} tälle tietokoneelle
 	Sync, appearance, and language, for all accounts.	Synkronointi, ulkoasu ja kieli kaikille tileille.
-	Synced	Synkronoitu
 	Syncing {name}	Synkronoidaan: {name}
 	Syncing {name} now	Synkronoidaan nyt: {name}
 	Syncing · {status}	Synkronoidaan · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} Gt
 unit	{n} KB	{n} kt
 unit	{n} MB	{n} Mt
 unit	{n} TB	{n} Tt
+	"{file}" is now on this computer.	"{file}" on nyt tällä tietokoneella.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" on vain verkossa, mutta tällä tietokoneella on samanniminen tiedosto. DriveCraft antaa paikalliselle tiedostolle ristiriitanimen ja synkronoi sen.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Kansion "{folder}" sisältöä ei voi luetella verkossa, joten sen paikkamerkit pysyvät ennallaan: {error}
+	Cannot open {file}: {error}	Tiedostoa {file} ei voi avata: {error}
+	Cannot remove the placeholders of {folder}: {error}	Kansion {folder} paikkamerkkejä ei voi poistaa: {error}
+	Cannot update the placeholder of {path}: {error}	Kohteen {path} paikkamerkkiä ei voi päivittää: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft ei tunne tätä paikkamerkkiä. Seuraava synkronointi päivittää paikkamerkit.
+	cannot read the list of the files that are only online	vain verkossa olevien tiedostojen luetteloa ei voi lukea
+	this file is not in the folder of an account	tämä tiedosto ei ole minkään tilin kansiossa
+	this is not a placeholder of DriveCraft	tämä ei ole DriveCraftin paikkamerkki
+	On demand	Pyydettäessä
+	A parent folder has files on demand, so this folder has them too	Yläkansiossa on tiedostot pyydettäessä, joten myös tässä kansiossa
+	The files show as placeholders. A file downloads when you open its placeholder.	Tiedostot näkyvät paikkamerkkeinä. Tiedosto ladataan, kun avaat sen paikkamerkin.
+	"{file}" is deleted online too.	"{file}" on poistettu myös verkosta.
+	"{file}" is now "{target}" online too.	"{file}" on nyt myös verkossa "{target}".
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	"{file}" jää tälle tietokoneelle, koska DriveCraft ei voi verrata sitä verkossa olevaan tiedostoon: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Seuraavan synkronoinnin jälkeen tiedostoista, jotka ovat samat kuin verkossa, tulee taas paikkamerkkejä.
+	All files of the folder are on this computer.	Kaikki kansion tiedostot ovat tällä tietokoneella.
+	Cannot delete the files online: {error}	Tiedostoja ei voi poistaa verkosta: {error}
+	Cannot delete {file} online: {error}	Tiedostoa {file} ei voi poistaa verkosta: {error}
+	Cannot download {file}: {error}	Tiedostoa {file} ei voi ladata: {error}
+	Cannot free the space of {file}: {error}	Tiedoston {file} tilaa ei voi vapauttaa: {error}
+	Cannot free up space: {error}	Tilaa ei voi vapauttaa: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Tiedostoa {file} ei voi siirtää verkossa kohteeseen {target}, koska {target} on jo verkossa.
+	Cannot move {file} to {target} online: {error}	Tiedostoa {file} ei voi siirtää verkossa kohteeseen {target}: {error}
+	Delete online	Poista verkosta
+	Downloading "{file}"…	Ladataan "{file}"…
+	Keep online	Pidä verkossa
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	Tiedostot ovat yhä verkossa. Haluatko poistaa ne myös verkosta? Palvelussa {provider} ei ole roskakoria: et saa tiedostoja takaisin.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	Tiedostot ovat yhä verkossa. Haluatko poistaa ne myös verkosta? {provider} säilyttää poistetut tiedostot roskakorissa muutaman päivän.
+	The files stay online. Their placeholders come back at the next sync.	Tiedostot jäävät verkkoon. Niiden paikkamerkit palaavat seuraavassa synkronoinnissa.
+	The folder is not on this computer.	Kansio ei ole tällä tietokoneella.
+	The placeholders come back at the next sync.	Paikkamerkit palaavat seuraavassa synkronoinnissa.
+	the provider gave no modification time	palvelu ei antanut muokkausaikaa
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	palvelulla ei ole tälle tiedostolle tiivistettä eikä muokkausaikaa, joten DriveCraft ei voi verrata sitä
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	{n} tiedoston tila on vapautettu. Tiedosto on nyt vain verkossa.|{n} tiedoston tila on vapautettu. Tiedostot ovat nyt vain verkossa.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Poistit {n} paikkamerkin. DriveCraft kysyy ennen kuin se poistaa tiedoston verkosta.|Poistit {n} paikkamerkkiä. DriveCraft kysyy ennen kuin se poistaa tiedostot verkosta.
+@plural	and {n} more|and {n} more	ja {n} muu|ja {n} muuta
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} tiedosto jää tälle tietokoneelle, koska se ei ole sama kuin verkossa oleva tiedosto.|{n} tiedostoa jää tälle tietokoneelle, koska ne eivät ole samat kuin verkossa olevat tiedostot.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} paikkamerkki poistettu kohteessa {name}|{n} paikkamerkkiä poistettu kohteessa {name}
+	A folder in this folder syncs. Set that folder to Off first.	Tämän kansion sisällä oleva kansio synkronoidaan. Aseta se kansio ensin tilaan Pois.
+	Frees space at next sync	Vapautetaan seuraavaksi
+	Off	Pois
+	On	Päällä
+	You can select this after the next sync.	Voit valita tämän seuraavan synkronoinnin jälkeen.
+	{name}: {state}	{name}: {state}
+	Files in the root	Juurikansion tiedostot
+	The files in the root of the account sync to this computer.	Tilin juurikansion tiedostot synkronoidaan tälle tietokoneelle.
+	The file opens when the download is complete.	Tiedosto avautuu, kun lataus on valmis.
+	{done} of {total}	{done} / {total}
+@plural	Downloading {n} file|Downloading {n} files	Ladataan {n} tiedosto|Ladataan {n} tiedostoa
+	Freeing up space…	Vapautetaan tilaa…
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Vapautetaan tilaa: {done}/{n} tiedosto|Vapautetaan tilaa: {done}/{n} tiedostoa
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	"{file}" jää tälle tietokoneelle, koska sen kansiossa ei ole tiedostoja pyydettäessä. Aseta kansio ensin tilaan Pyydettäessä.
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" on kansio. Jos haluat ladata kaikki sen tiedostot, aseta se DriveCraftissa tilaan Päällä.
+	Keep only online	Pidä vain verkossa
+	Keep the files of {name} only online	Pidä kohteen {name} tiedostot vain verkossa

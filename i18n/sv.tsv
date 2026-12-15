@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Om du ändrar den fyller nästa synkronisering den nya mappen. Den gamla mappen förblir som den är.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Om din iPhone ber om åtkomst till dina iCloud-data på webben väljer du "Tillåt" en gång. Vänta sedan: det kan ta en minut för Apple.
 	In its settings, sign out, or unlink this computer.	Logga ut i appens inställningar, eller koppla bort den här datorn.
-	Included	Inkluderad
 	Its first sync starts after you choose the folders for this computer.	Den första synkroniseringen startar när du har valt mapparna för den här datorn.
 	kDrive did not give the list of your drives: {error}	kDrive gav inte listan över dina enheter: {error}
 	Keep the folder on this computer	Behåll mappen på den här datorn
@@ -217,7 +216,6 @@
 	Nothing yet.	Inget ännu.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	En gång om dagen frågar DriveCraft GitHub efter en ny version. Inga data om dig skickas. Homebrew, Scoop, Flatpak och AUR uppdaterar DriveCraft själva.
 	Only on this computer. This folder does not sync.	Bara på den här datorn. Den här mappen synkroniseras inte.
-	Only online	Bara online
 	Open	Öppna
 	Open DriveCraft	Öppna DriveCraft
 	Open DriveCraft folder	Öppna DriveCraft-mappen
@@ -269,10 +267,7 @@
 	Sync now	Synkronisera nu
 	Sync problem	Synkroniseringsproblem
 	Sync problem in {name}	Synkroniseringsproblem i {name}
-	Sync to this computer	Synkronisera till den här datorn
-	Sync {name} to this computer	Synkronisera {name} till den här datorn
 	Sync, appearance, and language, for all accounts.	Synkronisering, utseende och språk för alla konton.
-	Synced	Synkroniserad
 	Syncing {name}	Synkroniserar {name}
 	Syncing {name} now	Synkroniserar {name} nu
 	Syncing · {status}	Synkroniserar · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} GB
 unit	{n} KB	{n} kB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
+	"{file}" is now on this computer.	"{file}" finns nu på den här datorn.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" finns bara online, men en fil med det här namnet finns på den här datorn. DriveCraft ger den lokala filen ett konfliktnamn och synkroniserar den.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Det går inte att lista "{folder}" online, så dess platshållare förblir oförändrade: {error}
+	Cannot open {file}: {error}	Det går inte att öppna {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Det går inte att ta bort platshållarna i {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Det går inte att uppdatera platshållaren för {path}: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft känner inte till den här platshållaren. Nästa synkronisering uppdaterar platshållarna.
+	cannot read the list of the files that are only online	det går inte att läsa listan över filerna som bara finns online
+	this file is not in the folder of an account	den här filen finns inte i mappen för ett konto
+	this is not a placeholder of DriveCraft	det här är ingen platshållare från DriveCraft
+	On demand	Vid behov
+	A parent folder has files on demand, so this folder has them too	En överordnad mapp har filer vid behov, så den här mappen har dem också
+	The files show as placeholders. A file downloads when you open its placeholder.	Filerna visas som platshållare. En fil laddas ned när du öppnar dess platshållare.
+	"{file}" is deleted online too.	"{file}" är borttagen online också.
+	"{file}" is now "{target}" online too.	"{file}" heter nu "{target}" online också.
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	"{file}" stannar på den här datorn, eftersom DriveCraft inte kan jämföra den med filen online: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Efter nästa synkronisering blir filerna som är samma som online platshållare igen.
+	All files of the folder are on this computer.	Alla filer i mappen finns på den här datorn.
+	Cannot delete the files online: {error}	Det går inte att ta bort filerna online: {error}
+	Cannot delete {file} online: {error}	Det går inte att ta bort {file} online: {error}
+	Cannot download {file}: {error}	Det går inte att ladda ned {file}: {error}
+	Cannot free the space of {file}: {error}	Det går inte att frigöra utrymmet för {file}: {error}
+	Cannot free up space: {error}	Det går inte att frigöra utrymme: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Det går inte att flytta {file} till {target} online, eftersom {target} finns online.
+	Cannot move {file} to {target} online: {error}	Det går inte att flytta {file} till {target} online: {error}
+	Delete online	Ta bort online
+	Downloading "{file}"…	Laddar ned "{file}"…
+	Keep online	Behåll online
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	Filerna finns fortfarande online. Vill du ta bort dem online också? {provider} har ingen papperskorg: du kan inte få tillbaka filerna.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	Filerna finns fortfarande online. Vill du ta bort dem online också? {provider} behåller borttagna filer i papperskorgen i några dagar.
+	The files stay online. Their placeholders come back at the next sync.	Filerna stannar online. Deras platshållare kommer tillbaka vid nästa synkronisering.
+	The folder is not on this computer.	Mappen finns inte på den här datorn.
+	The placeholders come back at the next sync.	Platshållarna kommer tillbaka vid nästa synkronisering.
+	the provider gave no modification time	leverantören gav ingen ändringstid
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	leverantören har ingen hash och ingen ändringstid för den här filen, så DriveCraft kan inte jämföra den
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Utrymmet för {n} fil är frigjort. Filen finns nu bara online.|Utrymmet för {n} filer är frigjort. Filerna finns nu bara online.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Du tog bort {n} platshållare. DriveCraft frågar innan det tar bort filen online.|Du tog bort {n} platshållare. DriveCraft frågar innan det tar bort filerna online.
+@plural	and {n} more|and {n} more	och {n} till|och {n} till
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} fil stannar på den här datorn, eftersom den inte är samma som filen online.|{n} filer stannar på den här datorn, eftersom de inte är samma som filerna online.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} platshållare borttagen i {name}|{n} platshållare borttagna i {name}
+	A folder in this folder syncs. Set that folder to Off first.	En mapp i den här mappen synkroniseras. Ställ först in den mappen på Av.
+	Frees space at next sync	Frigörs vid nästa synk
+	Off	Av
+	On	På
+	You can select this after the next sync.	Du kan välja detta efter nästa synkronisering.
+	{name}: {state}	{name}: {state}
+	Files in the root	Filer i rotmappen
+	The files in the root of the account sync to this computer.	Filerna i kontots rotmapp synkroniseras till den här datorn.
+	The file opens when the download is complete.	Filen öppnas när nedladdningen är klar.
+	{done} of {total}	{done} av {total}
+@plural	Downloading {n} file|Downloading {n} files	Laddar ned {n} fil|Laddar ned {n} filer
+	Freeing up space…	Frigör utrymme…
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Frigör utrymme: {done} av {n} fil|Frigör utrymme: {done} av {n} filer
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	"{file}" stannar på den här datorn, eftersom dess mapp inte har filer vid behov. Ställ först in mappen på Vid behov.
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" är en mapp. Ställ in den på På i DriveCraft för att ladda ned alla dess filer.
+	Keep only online	Behåll bara online
+	Keep the files of {name} only online	Behåll filerna i {name} bara online

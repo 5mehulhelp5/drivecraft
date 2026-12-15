@@ -9,6 +9,7 @@ pub mod icloud;
 pub mod kdrive;
 pub mod listings;
 pub mod nextcloud;
+pub mod ondemand;
 pub mod onedrive;
 pub mod other_clients;
 pub mod pixeldrain;
@@ -21,7 +22,7 @@ pub mod signin;
 pub mod snapshot;
 pub mod update;
 
-pub use engine::{Command, EngineHandle, Event, Notify, Prefs, Transfer, spawn};
+pub use engine::{Command, DownloadProgress, EngineHandle, Event, Notify, Prefs, Transfer, spawn};
 pub use providers::{
     Field, PROVIDERS, Provider, SignIn, Step, available_providers, provider, provider_label,
 };

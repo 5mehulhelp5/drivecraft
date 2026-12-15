@@ -1496,6 +1496,7 @@ dependencies = [
  "libc",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
  "resvg",
  "sha2 0.11.3",
  "tray-icon",
@@ -1528,6 +1529,7 @@ dependencies = [
  "trash",
  "unicode-normalization",
  "ureq",
+ "winapi-util",
  "windows-registry 0.101.0",
 ]
 

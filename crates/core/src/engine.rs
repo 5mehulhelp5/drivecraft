@@ -20,13 +20,15 @@ use serde_json::{Value, json};
 use crate::i18n::{later, t, tf, tn, tnf};
 use crate::listings::{move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
+use crate::ondemand::{self, Change, Found, Listed, Local, OnDemand, Placeholder};
 use crate::providers::{Provider, SignIn, provider_label, provider_of_remote};
 use crate::rclone::{
     Rclone, command as rclone_command, config_section, default_config_file, find_binary,
     make_private, write_private,
 };
+use crate::settings;
 use crate::settings::{
-    Account, Settings, check_local_dir, filters_match_last_resync, is_safe_relative,
+    Account, Settings, check_local_dir, filters_match_last_resync, is_safe_relative, link_on_path,
     new_account_dir, nfc,
 };
 use crate::signin::{ConfigStep, Drive, SignInStep, config_step, expired};
@@ -72,6 +74,46 @@ pub enum Command {
         path: String,
         keep: bool,
     },
+    /// Makes a folder that is off Online only (`Account::set_online_only`).
+    /// To switch it on or off again, use `SetKeep`.
+    SetOnlineOnly {
+        account: String,
+        path: String,
+    },
+    /// "Free up space" for files and folders that the user selected in the
+    /// file manager (the right-click item). Each one must be in a folder
+    /// with files on demand; a placeholder is free already. The sync of
+    /// each account starts at once.
+    FreeUpFiles(Vec<PathBuf>),
+    /// "Download" for placeholders that the user selected in the file
+    /// manager: each file downloads in the background and does not open.
+    DownloadFiles(Vec<PathBuf>),
+    /// Makes the files in the root of an account on demand, or makes them
+    /// sync again (`Account::set_root_on_demand`). The folders in the root
+    /// keep their own state.
+    SetRootOnDemand {
+        account: String,
+        on: bool,
+    },
+    /// The answer to the question about placeholders that the user deleted
+    /// (`Account::pending_deletes`): with `delete`, DriveCraft deletes the
+    /// files online; else their placeholders come back.
+    ConfirmDeletes {
+        account: String,
+        delete: bool,
+    },
+    /// Frees the space of a file or folder in an Online only folder: after
+    /// the next sync, each file that is the same as online becomes a
+    /// placeholder (`Account::free_up`).
+    FreeUp {
+        account: String,
+        path: String,
+    },
+    /// Opens a placeholder (`ondemand`), a local path that the system gave
+    /// DriveCraft after a double-click. A file downloads; a folder gets its
+    /// real folder with placeholders. Then `Event::PlaceholderOpened` tells
+    /// the UI what to open.
+    OpenPlaceholder(PathBuf),
     /// Keeps a new top-level local folder only on this computer.
     /// See `Event::NewLocalFolders`.
     KeepLocalOnly {
@@ -248,6 +290,16 @@ pub enum Event {
     },
     /// A newer release of DriveCraft exists (`update::check`).
     UpdateAvailable(crate::update::Update),
+    /// A placeholder is open (`Command::OpenPlaceholder`): `path` is the
+    /// downloaded file or the new folder. The UI opens it with the default
+    /// program, or in the file manager.
+    PlaceholderOpened {
+        account: String,
+        path: PathBuf,
+    },
+    /// The downloads of placeholders that run now (`Command::OpenPlaceholder`),
+    /// about twice a second. An empty list when the last one ends.
+    Downloads(Vec<DownloadProgress>),
 }
 
 pub type Notify = Arc<dyn Fn() + Send + Sync>;
@@ -353,6 +405,10 @@ struct Runtime {
     /// True after `Command::SyncAccount`, until its sync starts. `tick`
     /// starts such an account before the other accounts that are due.
     requested: bool,
+    /// The lines of the file lists of bisync (path1, path2) for the
+    /// placeholders that downloaded since the last sync started
+    /// (`Engine::listing_lines`, `Engine::add_downloads_to_listings`).
+    downloaded: Vec<(String, String)>,
 }
 
 impl Runtime {
@@ -365,6 +421,7 @@ impl Runtime {
             lock_released: false,
             job_lost: false,
             requested: false,
+            downloaded: Vec::new(),
         }
     }
 }
@@ -393,7 +450,7 @@ fn next_due<'a>(
             accounts.iter().filter(ready).find(|a| {
                 let r = &runtimes[&a.id];
                 r.last_sync.is_none_or(|t| t.elapsed() >= interval)
-                    || (a.has_pending() && r.last_ok)
+                    || ((a.has_pending() || !a.pending_free.is_empty()) && r.last_ok)
             })
         })
 }
@@ -443,7 +500,27 @@ impl RunningSync {
     }
 }
 
+/// A download of a placeholder that runs in the background (`_async`).
+struct Download {
+    account: String,
+    /// The path of the file in the account.
+    path: String,
+    job: i64,
+    /// True when the file opens after the download (a double-click).
+    open: bool,
+    /// The online file before the download: its size and modification
+    /// time, for `listing_lines`. None for a remote with hashes.
+    before: Option<(u64, String)>,
+}
+
+/// The number of placeholders that DriveCraft deletes online at once,
+/// without a question, on a provider with an online trash. More, a folder,
+/// or a provider without a trash: DriveCraft asks first.
+const DELETE_LIMIT: usize = 20;
+
 struct Engine {
+    /// The downloads of placeholders that run (`poll_downloads`).
+    downloads: Vec<Download>,
     rc: Rclone,
     binary: PathBuf,
     settings: Settings,
@@ -626,6 +703,7 @@ impl Engine {
             emit,
             self_tx,
             sync: None,
+            downloads: Vec::new(),
             runtimes,
             restart_rclone: false,
             last_folder_check: Instant::now(),
@@ -772,11 +850,63 @@ impl Engine {
                 keep,
             } => {
                 if let Some(a) = self.settings.account_mut(&account) {
+                    let was_online_only = a.online_only.contains(&path);
                     a.set_keep(&path, keep);
+                    let pinned = was_online_only && a.pinned.contains(&path);
                     self.save();
+                    if pinned {
+                        self.remove_placeholders(&account, &path);
+                    }
                     self.check_local_folders(&account);
                 }
             }
+            Command::SetOnlineOnly { account, path } => {
+                if let Some(a) = self.settings.account_mut(&account)
+                    && a.set_online_only(&path)
+                {
+                    self.save();
+                    self.check_local_folders(&account);
+                    self.mark_due(&account);
+                }
+            }
+            Command::SetRootOnDemand { account, on } => {
+                if let Some(a) = self.settings.account_mut(&account)
+                    && a.set_root_on_demand(on)
+                {
+                    self.save();
+                    if !on {
+                        self.remove_root_placeholders(&account);
+                    }
+                    self.mark_due(&account);
+                }
+            }
+            Command::FreeUp { account, path } => {
+                if let Some(a) = self.settings.account_mut(&account)
+                    && a.free_up(&path)
+                {
+                    self.save();
+                    self.mark_due(&account);
+                }
+            }
+            Command::FreeUpFiles(files) => self.free_up_files(&files),
+            Command::DownloadFiles(files) => self.download_files(&files),
+            Command::OpenPlaceholder(file) => match self.open_placeholder(&file) {
+                Ok(Some((account, path))) => {
+                    self.emit.send(Event::PlaceholderOpened { account, path })
+                }
+                Ok(None) => {}
+                Err(e) => self.error(
+                    None,
+                    tf(
+                        "Cannot open {file}: {error}",
+                        &[
+                            ("file", &file.display().to_string()),
+                            ("error", &format!("{e:#}")),
+                        ],
+                    ),
+                ),
+            },
+            Command::ConfirmDeletes { account, delete } => self.confirm_deletes(&account, delete),
             Command::KeepLocalOnly { account, name } => {
                 if is_safe_relative(&name)
                     && !name.contains('/')
@@ -3323,6 +3453,1079 @@ impl Engine {
         Ok(names)
     }
 
+    // ----- files on demand -----
+
+    /// The files and folders in `folder` online, for `ondemand::plan_folder`.
+    fn list_entries(&self, a: &Account, folder: &str) -> Result<Vec<Listed>> {
+        let v = self.rc.call(
+            "operations/list",
+            json!({ "fs": a.remote_fs(), "remote": folder, "opt": {} }),
+        )?;
+        Ok(v["list"]
+            .as_array()
+            .map(|list| {
+                list.iter()
+                    .filter_map(|e| {
+                        Some(Listed {
+                            name: e["Name"].as_str()?.to_string(),
+                            is_dir: e["IsDir"].as_bool().unwrap_or(false),
+                        })
+                    })
+                    .collect()
+            })
+            .unwrap_or_default())
+    }
+
+    /// Makes the placeholders of an account match its files online, before a
+    /// sync. First it finds the placeholders that the user renamed, moved,
+    /// or deleted (`OnDemand::detect`) and does the same online. Then it
+    /// lists each open folder of the Online only folders, and makes or
+    /// removes placeholders (`ondemand::plan_folder`). A folder that
+    /// DriveCraft cannot list keeps its placeholders and rules. Returns the
+    /// state, whose rules the sync uses. A state file that DriveCraft cannot
+    /// read stops the sync: without the rules, bisync would download all
+    /// files.
+    fn refresh_placeholders(&mut self, a: &Account) -> Result<OnDemand> {
+        let file = OnDemand::file(&a.id);
+        let mut state = OnDemand::load(&file)
+            .with_context(|| t("cannot read the list of the files that are only online"))?;
+        let roots = a.ondemand_roots();
+        if roots.is_empty() {
+            if !state.is_empty() {
+                state = OnDemand::default();
+                state.save(&file)?;
+            }
+            return Ok(state);
+        }
+        state.keep_roots(&roots);
+        let found = state.detect(&a.local_dir, &roots);
+        if !found.is_empty() {
+            self.apply_found(a, &mut state, found);
+            state.save(&file)?;
+        }
+        let a = self
+            .settings
+            .account(&a.id)
+            .cloned()
+            .unwrap_or_else(|| a.clone());
+        for root in &a.online_only {
+            if ondemand::local_kind(&a.local_dir, root) == Local::Missing
+                && !link_on_path(&a.local_dir, root)
+            {
+                fs::create_dir_all(a.local_dir.join(root))?;
+            }
+        }
+        // A file that was on this computer after the last sync, and that is
+        // missing now, was deleted by the user: bisync deletes it online, so
+        // it gets no placeholder.
+        let was_local: HashSet<String> = self
+            .runtimes
+            .get(&a.id)
+            .and_then(|r| r.last_files.as_ref())
+            .filter(|s| s.matches(&a.remote_fs(), &a.local_dir))
+            .map(|s| s.files.keys().map(|p| nfc(p)).collect())
+            .unwrap_or_default();
+        // The deletes that wait for the answer of the user keep their state:
+        // no placeholder comes back for them.
+        let waiting: Vec<String> = a.pending_deletes.iter().map(|p| nfc(p)).collect();
+        let waits = |path: &str| {
+            let path = nfc(path);
+            waiting
+                .iter()
+                .any(|w| path == *w || settings::is_strictly_under(&path, w))
+        };
+        let mut queue: std::collections::VecDeque<String> =
+            state.open_folders.iter().cloned().collect();
+        // The root "" plans only the files in the root of the account.
+        if a.root_on_demand {
+            queue.push_back(String::new());
+        }
+        let mut done = HashSet::new();
+        while let Some(folder) = queue.pop_front() {
+            let open = folder.is_empty() || state.is_open(&folder);
+            if !done.insert(nfc(&folder)) || !open || (!folder.is_empty() && waits(&folder)) {
+                continue;
+            }
+            let listed = match self.list_entries(&a, &folder) {
+                Ok(listed) => listed,
+                Err(e) => {
+                    self.log(
+                        Some(&a.id),
+                        tf(
+                            "Cannot list \"{folder}\" online, so its placeholders stay as they are: {error}",
+                            &[("folder", &folder), ("error", &format!("{e:#}"))],
+                        ),
+                    );
+                    continue;
+                }
+            };
+            let plan = ondemand::plan_folder(
+                &state,
+                &folder,
+                &listed,
+                |p| ondemand::local_kind(&a.local_dir, p),
+                |p| was_local.contains(&nfc(p)),
+            );
+            for change in plan {
+                if matches!(change, Change::Restore(_) | Change::Close(_)) && waits(change.path()) {
+                    continue;
+                }
+                if let Change::Open(path) = &change {
+                    queue.push_back(path.clone());
+                }
+                if let Change::RealFile(path) = &change {
+                    self.log(
+                        Some(&a.id),
+                        tf(
+                            "\"{file}\" is only online, but a file with this name is on this \
+                             computer. DriveCraft gives the local file a conflict name, and \
+                             syncs it.",
+                            &[("file", path)],
+                        ),
+                    );
+                }
+                if let Err(e) = state.apply(&a.local_dir, &change) {
+                    self.error(
+                        Some(&a.id),
+                        tf(
+                            "Cannot update the placeholder of {path}: {error}",
+                            &[
+                                (
+                                    "path",
+                                    &a.local_dir.join(change.path()).display().to_string(),
+                                ),
+                                ("error", &e.to_string()),
+                            ],
+                        ),
+                    );
+                }
+            }
+        }
+        state.record_ids(&a.local_dir, &a.ondemand_roots());
+        state.save(&file)?;
+        Ok(state)
+    }
+
+    /// The rclone path of `path` in the account, for a call that takes only
+    /// `fs` (a folder move).
+    fn remote_path(a: &Account, path: &str) -> String {
+        format!("{}{path}", a.remote_fs())
+    }
+
+    /// True when `path` exists online. An error counts as true, so that no
+    /// move overwrites a file that DriveCraft did not see.
+    fn exists_online(&self, a: &Account, path: &str) -> bool {
+        self.rc
+            .call(
+                "operations/stat",
+                json!({ "fs": a.remote_fs(), "remote": path }),
+            )
+            .map_or(true, |v| !v["item"].is_null())
+    }
+
+    /// Does online what the user did to placeholders (`OnDemand::detect`):
+    /// renames and moves at once; a removed suffix downloads the file; deletes
+    /// at once only for a few files on a provider with an online trash, else
+    /// after a question (`Account::pending_deletes`).
+    fn apply_found(&mut self, a: &Account, state: &mut OnDemand, found: Vec<Found>) {
+        let mut deletes = Vec::new();
+        for f in found {
+            match f {
+                Found::Moved { from, to, folder } => self.move_online(a, state, &from, &to, folder),
+                Found::Unsuffixed { from, to } => self.unsuffixed(a, state, &from, &to),
+                Found::Deleted { path, folder } => deletes.push((path, folder)),
+            }
+        }
+        deletes.retain(|(p, _)| !a.pending_deletes.contains(p));
+        if deletes.is_empty() {
+            return;
+        }
+        let backend = crate::providers::provider(&a.provider).map_or("", |p| p.backend);
+        let ask = !ondemand::has_online_trash(backend)
+            || !a.pending_deletes.is_empty()
+            || deletes.len() > DELETE_LIMIT
+            || deletes.iter().any(|(_, folder)| *folder);
+        if ask {
+            let count = deletes.len();
+            if let Some(account) = self.settings.account_mut(&a.id) {
+                account
+                    .pending_deletes
+                    .extend(deletes.into_iter().map(|(p, _)| p));
+            }
+            self.save();
+            self.log(
+                Some(&a.id),
+                tn(
+                    count,
+                    "You deleted {n} placeholder. DriveCraft asks before it deletes the file online.",
+                    "You deleted {n} placeholders. DriveCraft asks before it deletes the files online.",
+                ),
+            );
+            return;
+        }
+        for (path, folder) in deletes {
+            self.delete_online(a, state, &path, folder);
+        }
+    }
+
+    /// Deletes a file or folder online, and forgets it. An error keeps it:
+    /// its placeholder comes back at the next sync.
+    fn delete_online(&mut self, a: &Account, state: &mut OnDemand, path: &str, folder: bool) {
+        let call = if folder {
+            "operations/purge"
+        } else {
+            "operations/deletefile"
+        };
+        match self
+            .rc
+            .call(call, json!({ "fs": a.remote_fs(), "remote": path }))
+        {
+            Ok(_) => {
+                state.forget(path);
+                let _ = ondemand::remove_placeholders_under(&a.local_dir, path);
+                self.log(
+                    Some(&a.id),
+                    tf("\"{file}\" is deleted online too.", &[("file", path)]),
+                );
+            }
+            Err(e) => self.error(
+                Some(&a.id),
+                tf(
+                    "Cannot delete {file} online: {error}",
+                    &[("file", path), ("error", &format!("{e:#}"))],
+                ),
+            ),
+        }
+    }
+
+    /// Renames or moves a file or folder online, as the user did with its
+    /// placeholder or open folder. A path that exists online stops the move:
+    /// the moved placeholder goes, and the old one comes back. Outside the
+    /// Online only folders, the entry leaves the state: the sync downloads
+    /// it there.
+    fn move_online(
+        &mut self,
+        a: &Account,
+        state: &mut OnDemand,
+        from: &str,
+        to: &str,
+        folder: bool,
+    ) {
+        let open = state.is_open(from);
+        if !is_safe_relative(to) || nfc(to) == nfc(from) {
+            return;
+        }
+        if self.exists_online(a, to) {
+            self.error(
+                Some(&a.id),
+                tf(
+                    "Cannot move {file} to {target} online, because {target} exists online.",
+                    &[("file", from), ("target", to)],
+                ),
+            );
+            if !open {
+                let _ = ondemand::remove_placeholder(&a.local_dir, to);
+            }
+            return;
+        }
+        let moved = if folder {
+            self.rc.call(
+                "sync/move",
+                json!({
+                    "srcFs": Self::remote_path(a, from),
+                    "dstFs": Self::remote_path(a, to),
+                    "deleteEmptySrcDirs": true,
+                }),
+            )
+        } else {
+            self.rc.call(
+                "operations/movefile",
+                json!({
+                    "srcFs": a.remote_fs(),
+                    "srcRemote": from,
+                    "dstFs": a.remote_fs(),
+                    "dstRemote": to,
+                }),
+            )
+        };
+        if let Err(e) = moved {
+            self.error(
+                Some(&a.id),
+                tf(
+                    "Cannot move {file} to {target} online: {error}",
+                    &[("file", from), ("target", to), ("error", &format!("{e:#}"))],
+                ),
+            );
+            if !open {
+                let _ = ondemand::remove_placeholder(&a.local_dir, to);
+            }
+            return;
+        }
+        if a.is_online_only(ondemand::parent(to)) {
+            state.rename(from, to);
+        } else {
+            state.forget(from);
+            if open {
+                let _ = ondemand::remove_placeholders_under(&a.local_dir, to);
+            } else {
+                let _ = ondemand::remove_placeholder(&a.local_dir, to);
+            }
+        }
+        self.log(
+            Some(&a.id),
+            tf(
+                "\"{file}\" is now \"{target}\" online too.",
+                &[("file", from), ("target", to)],
+            ),
+        );
+    }
+
+    /// The user removed the suffix of a placeholder: the file downloads to
+    /// that name (after a move online, if the name changed).
+    fn unsuffixed(&mut self, a: &Account, state: &mut OnDemand, from: &str, to: &str) {
+        if nfc(from) != nfc(to) {
+            if !is_safe_relative(to) || self.exists_online(a, to) {
+                let _ = ondemand::remove_empty_file(&a.local_dir, to);
+                return;
+            }
+            self.move_online(a, state, from, to, false);
+        }
+        if let Err(e) = ondemand::remove_empty_file(&a.local_dir, to) {
+            self.error(
+                Some(&a.id),
+                tf(
+                    "Cannot download {file}: {error}",
+                    &[("file", to), ("error", &e.to_string())],
+                ),
+            );
+            return;
+        }
+        if state.placeholder(to).is_some()
+            && let Err(e) = self.start_download(a, to, false)
+        {
+            self.error(
+                Some(&a.id),
+                tf(
+                    "Cannot download {file}: {error}",
+                    &[("file", to), ("error", &format!("{e:#}"))],
+                ),
+            );
+        }
+    }
+
+    /// The answer to the delete question (`Command::ConfirmDeletes`). With
+    /// `delete`, each placeholder that is still missing is deleted online.
+    /// Without it, the placeholders come back at the next sync.
+    fn confirm_deletes(&mut self, id: &str, delete: bool) {
+        let Some(a) = self.settings.account(id).cloned() else {
+            return;
+        };
+        if let Some(account) = self.settings.account_mut(id) {
+            account.pending_deletes.clear();
+        }
+        self.save();
+        if !delete {
+            self.log(
+                Some(id),
+                t("The files stay online. Their placeholders come back at the next sync.").into(),
+            );
+            self.mark_due(id);
+            return;
+        }
+        let file = OnDemand::file(id);
+        let mut state = match OnDemand::load(&file) {
+            Ok(state) => state,
+            Err(e) => {
+                self.error(
+                    Some(id),
+                    tf(
+                        "Cannot delete the files online: {error}",
+                        &[("error", &format!("{e:#}"))],
+                    ),
+                );
+                return;
+            }
+        };
+        for path in &a.pending_deletes {
+            let open = state.is_open(path);
+            let folder = open || matches!(state.placeholder(path), Some(Placeholder::Folder(_)));
+            let local = if open {
+                path.clone()
+            } else {
+                format!("{path}{}", ondemand::SUFFIX)
+            };
+            // The user can have made the placeholder again since then.
+            if (open || state.placeholder(path).is_some())
+                && ondemand::local_kind(&a.local_dir, &local) == Local::Missing
+            {
+                self.delete_online(&a, &mut state, path, folder);
+            }
+        }
+        if let Err(e) = state.save(&file) {
+            self.error(
+                Some(id),
+                tf(
+                    "Cannot delete the files online: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
+        }
+    }
+
+    /// Starts the download of `path` in the background (an `_async` rclone
+    /// job, `poll_downloads`), to a hidden partial file. With `open`, the
+    /// file opens when it is complete.
+    fn start_download(&mut self, a: &Account, path: &str, open: bool) -> Result<()> {
+        if self
+            .downloads
+            .iter()
+            .any(|d| d.account == a.id && nfc(&d.path) == nfc(path))
+        {
+            return Ok(());
+        }
+        let before = if self.remote_has_hashes(a) {
+            None
+        } else {
+            self.stat_file(&a.remote_fs(), path)
+                .map(|(_, size, time)| (size, time))
+        };
+        let v = self.rc.call(
+            "operations/copyfile",
+            json!({
+                "srcFs": a.remote_fs(),
+                "srcRemote": path,
+                "dstFs": a.local_dir,
+                "dstRemote": ondemand::partial_path(path),
+                "_async": true,
+            }),
+        )?;
+        let job = v["jobid"]
+            .as_i64()
+            .with_context(|| t("rclone did not return a job id"))?;
+        self.downloads.push(Download {
+            account: a.id.clone(),
+            path: path.to_string(),
+            job,
+            open,
+            before,
+        });
+        self.log(
+            Some(&a.id),
+            tf("Downloading \"{file}\"…", &[("file", path)]),
+        );
+        Ok(())
+    }
+
+    /// Finishes the downloads whose rclone job ended.
+    fn poll_downloads(&mut self) {
+        let mut i = 0;
+        let mut running = Vec::new();
+        while i < self.downloads.len() {
+            let job = self.downloads[i].job;
+            let status = self.rc.call("job/status", json!({ "jobid": job }));
+            let finished = status
+                .as_ref()
+                .map_or(true, |s| s["finished"].as_bool().unwrap_or(false));
+            if !finished {
+                let st = self
+                    .rc
+                    .call("core/stats", json!({ "group": format!("job/{job}") }))
+                    .unwrap_or_default();
+                let total = st["totalBytes"].as_u64().filter(|n| *n > 0);
+                running.push(DownloadProgress {
+                    account: self.downloads[i].account.clone(),
+                    path: self.downloads[i].path.clone(),
+                    done: st["bytes"].as_u64().unwrap_or(0),
+                    total,
+                });
+                i += 1;
+                continue;
+            }
+            let d = self.downloads.remove(i);
+            let result = match status {
+                Ok(s) if s["success"].as_bool().unwrap_or(false) => Ok(()),
+                Ok(s) => Err(s["error"].as_str().unwrap_or("unknown error").to_string()),
+                Err(e) => Err(format!("{e:#}")),
+            };
+            self.download_done(d, result);
+        }
+        self.emit.send(Event::Downloads(running));
+    }
+
+    /// The end of a download: the file gets its name and loses its rule, or
+    /// the partial file goes and the placeholder stays.
+    fn download_done(&mut self, d: Download, result: Result<(), String>) {
+        let Some(a) = self.settings.account(&d.account).cloned() else {
+            return;
+        };
+        let file = OnDemand::file(&a.id);
+        let finished = result.and_then(|()| {
+            ondemand::finish_download(&a.local_dir, &d.path).map_err(|e| e.to_string())?;
+            // The rule goes: the next sync finds the file on both sides, the
+            // same, and copies nothing.
+            let mut state = OnDemand::load(&file).map_err(|e| format!("{e:#}"))?;
+            // `forget` removes the ID too: an old ID must never make the
+            // next refresh take the missing placeholder as a delete.
+            state.forget(&d.path);
+            state.save(&file).map_err(|e| format!("{e:#}"))
+        });
+        match finished {
+            Ok(()) => {
+                self.log(
+                    Some(&a.id),
+                    tf("\"{file}\" is now on this computer.", &[("file", &d.path)]),
+                );
+                if let Some(lines) = self.listing_lines(&a, &d)
+                    && let Some(r) = self.runtimes.get_mut(&a.id)
+                {
+                    r.downloaded.push(lines);
+                }
+                if d.open {
+                    self.emit.send(Event::PlaceholderOpened {
+                        account: a.id.clone(),
+                        path: a.local_dir.join(&d.path),
+                    });
+                }
+            }
+            Err(e) => {
+                ondemand::remove_partial(&a.local_dir, &d.path);
+                let _ = ondemand::make_placeholder(&a.local_dir, &d.path);
+                self.error(
+                    Some(&a.id),
+                    tf(
+                        "Cannot download {file}: {error}",
+                        &[("file", &d.path), ("error", &e)],
+                    ),
+                );
+            }
+        }
+    }
+
+    /// Opens the placeholder `file` (`Command::OpenPlaceholder`). A file
+    /// starts to download in the background and returns None:
+    /// `download_done` opens it. A folder opens at once: it returns the
+    /// account and the local folder.
+    /// The account of a file that the user selected in the file manager,
+    /// and the path of the file in the account.
+    fn account_of_file(&self, file: &Path) -> Result<(Account, String)> {
+        let (a, rel) = self
+            .settings
+            .accounts
+            .iter()
+            .find_map(|a| ondemand::relative(&a.local_dir, file).map(|rel| (a.clone(), rel)))
+            .with_context(|| t("this file is not in the folder of an account"))?;
+        check_local_dir(
+            &a.local_dir,
+            &home(),
+            &self.settings.other_account_dirs(&a.id),
+        )?;
+        Ok((a, rel))
+    }
+
+    fn free_up_files(&mut self, files: &[PathBuf]) {
+        let mut due: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
+        for file in files {
+            let (a, rel) = match self.account_of_file(file) {
+                Ok(found) => found,
+                Err(e) => {
+                    self.error(None, format!("{}: {e:#}", file.display()));
+                    continue;
+                }
+            };
+            if ondemand::local_kind(&a.local_dir, &rel) == Local::Placeholder {
+                continue; // Its space is free already.
+            }
+            let kind = ondemand::local_kind(&a.local_dir, &rel);
+            let allowed = a.is_online_only(&rel)
+                || (a.root_on_demand && !rel.contains('/') && kind == Local::File);
+            if allowed
+                && let Some(account) = self.settings.account_mut(&a.id)
+                && account.free_up(&rel)
+            {
+                due.insert(a.id.clone());
+            } else if !allowed {
+                self.log(
+                    Some(&a.id),
+                    tf(
+                        "\"{file}\" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.",
+                        &[("file", &rel)],
+                    ),
+                );
+            }
+        }
+        if !due.is_empty() {
+            self.save();
+            for id in due {
+                self.mark_due(&id);
+            }
+        }
+    }
+
+    fn download_files(&mut self, files: &[PathBuf]) {
+        for file in files {
+            let result = self.account_of_file(file).and_then(|(a, rel)| {
+                let Some(target) = rel
+                    .strip_suffix(ondemand::SUFFIX)
+                    .filter(|_| ondemand::local_kind(&a.local_dir, &rel) == Local::Placeholder)
+                else {
+                    return Ok(()); // A real file is here already.
+                };
+                let state = OnDemand::load(&OnDemand::file(&a.id))
+                    .with_context(|| t("cannot read the list of the files that are only online"))?;
+                match state.placeholder(target) {
+                    Some(Placeholder::File(online)) => self.start_download(&a, &online, false),
+                    Some(Placeholder::Folder(_)) => {
+                        self.log(
+                            Some(&a.id),
+                            tf(
+                                "\"{folder}\" is a folder. To download all its files, set it to On in DriveCraft.",
+                                &[("folder", target)],
+                            ),
+                        );
+                        Ok(())
+                    }
+                    None => bail!(t("this is not a placeholder of DriveCraft")),
+                }
+            });
+            if let Err(e) = result {
+                self.error(None, format!("{}: {e:#}", file.display()));
+            }
+        }
+    }
+
+    fn open_placeholder(&mut self, file: &Path) -> Result<Option<(String, PathBuf)>> {
+        let (id, rel) = self
+            .settings
+            .accounts
+            .iter()
+            .find_map(|a| ondemand::relative(&a.local_dir, file).map(|rel| (a.id.clone(), rel)))
+            .with_context(|| t("this file is not in the folder of an account"))?;
+        let a = self
+            .settings
+            .account(&id)
+            .cloned()
+            .with_context(|| t("the account does not exist any more"))?;
+        check_local_dir(
+            &a.local_dir,
+            &home(),
+            &self.settings.other_account_dirs(&id),
+        )?;
+        let target = rel
+            .strip_suffix(ondemand::SUFFIX)
+            .filter(|_| ondemand::local_kind(&a.local_dir, &rel) == Local::Placeholder)
+            .with_context(|| t("this is not a placeholder of DriveCraft"))?;
+        let state_file = OnDemand::file(&id);
+        let mut state = OnDemand::load(&state_file)
+            .with_context(|| t("cannot read the list of the files that are only online"))?;
+        match state.placeholder(target) {
+            Some(Placeholder::File(online)) => {
+                self.start_download(&a, &online, true)?;
+                Ok(None)
+            }
+            Some(Placeholder::Folder(online)) => {
+                let listed = self.list_entries(&a, &online)?;
+                ondemand::make_folder(&a.local_dir, &online)?;
+                state.closed_folders.remove(&online);
+                state.open_folders.insert(online.clone());
+                let plan = ondemand::plan_folder(
+                    &state,
+                    &online,
+                    &listed,
+                    |p| ondemand::local_kind(&a.local_dir, p),
+                    |_| false,
+                );
+                for change in plan {
+                    state.apply(&a.local_dir, &change)?;
+                }
+                // The rules change before the placeholder goes: a crash
+                // between the two leaves the placeholder of an open folder,
+                // which the next sync removes as unknown.
+                ondemand::remove_placeholder(&a.local_dir, &online)?;
+                state.record_ids(&a.local_dir, &a.ondemand_roots());
+                state.save(&state_file)?;
+                Ok(Some((id, a.local_dir.join(&online))))
+            }
+            None => bail!(t(
+                "DriveCraft does not know this placeholder. The next sync updates the placeholders."
+            )),
+        }
+    }
+
+    /// True when the local file `path` with `local` is the same as the
+    /// online file: the same size, and the same hash when the provider has
+    /// one, else the same modification time. An error tells why DriveCraft
+    /// cannot compare them. A file that is not online is not the same.
+    fn same_online(&self, a: &Account, path: &str, local: ondemand::Stamp) -> Result<bool> {
+        let info = self
+            .rc
+            .call("operations/fsinfo", json!({ "fs": a.remote_fs() }))?;
+        let stat = self.rc.call(
+            "operations/stat",
+            json!({ "fs": a.remote_fs(), "remote": path, "opt": { "showHash": true } }),
+        )?;
+        let item = &stat["item"];
+        if item.is_null() || item["IsDir"].as_bool() == Some(true) {
+            return Ok(false);
+        }
+        if item["Size"].as_u64() != Some(local.len) {
+            return Ok(false);
+        }
+        let online_hash = info["Hashes"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find_map(|h| {
+                let kind = h.as_str()?;
+                let value = item["Hashes"][kind].as_str().filter(|v| !v.is_empty())?;
+                Some((kind.to_string(), value.to_string()))
+            });
+        if let Some((kind, online)) = online_hash {
+            let here = self.rc.call(
+                "operations/hashsumfile",
+                json!({ "fs": a.local_dir, "remote": path, "hashType": kind }),
+            )?;
+            let here = here["hash"].as_str().unwrap_or_default();
+            return Ok(!here.is_empty() && here.eq_ignore_ascii_case(&online));
+        }
+        // Without a hash: the file lists of the last sync, which just ended
+        // with success. bisync made the two copies the same, or compared
+        // them byte by byte ("check --download"), so a file that has its
+        // listed size and time on both sides is the same on both sides.
+        if let Some(same) = self.same_as_last_sync(a, path, local, item) {
+            return Ok(same);
+        }
+        // Else the modification time, when the provider keeps it. rclone
+        // gives `ModTimeNotSupported` (100 years) as the precision of a
+        // provider without times.
+        let precision_ns = info["Precision"].as_u64().unwrap_or(u64::MAX);
+        if precision_ns >= 24 * 60 * 60 * 1_000_000_000 {
+            bail!(t(
+                "the provider has no hash and no modification time for this file, so DriveCraft cannot compare it"
+            ));
+        }
+        let online: jiff::Timestamp = item["ModTime"]
+            .as_str()
+            .unwrap_or_default()
+            .parse()
+            .with_context(|| t("the provider gave no modification time"))?;
+        let Some(here) = local
+            .modified
+            .and_then(|m| jiff::Timestamp::try_from(m).ok())
+        else {
+            return Ok(false);
+        };
+        let difference = online.as_nanosecond().abs_diff(here.as_nanosecond());
+        Ok(difference <= u128::from(precision_ns.max(1_000_000_000)))
+    }
+
+    /// True when the local file (`local`) and the online file (`online`, an
+    /// `operations/stat` item) have the size and the modification time of
+    /// their lines in the bisync file lists. None when a list has no line
+    /// for the file, or when a bisync runs.
+    fn same_as_last_sync(
+        &self,
+        a: &Account,
+        path: &str,
+        local: ondemand::Stamp,
+        online: &Value,
+    ) -> Option<bool> {
+        let dir = Settings::bisync_dir();
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        if crate::listings::locked(&dir, &session) {
+            return None;
+        }
+        let file = |side: &str| dir.join(format!("{session}.{side}.lst"));
+        let listed_here = crate::listings::entry(&file("path1"), path)?;
+        let listed_online = crate::listings::entry(&file("path2"), path)?;
+        let close = |a: jiff::Timestamp, b: jiff::Timestamp| {
+            a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000
+        };
+        let here = local
+            .modified
+            .and_then(|m| jiff::Timestamp::try_from(m).ok());
+        let online_time = online["ModTime"]
+            .as_str()
+            .and_then(|t| t.parse::<jiff::Timestamp>().ok());
+        Some(
+            listed_here.0 == local.len
+                && here.is_some_and(|t| close(t, listed_here.1))
+                && online["Size"].as_u64() == Some(listed_online.0)
+                && online_time.is_some_and(|t| close(t, listed_online.1)),
+        )
+    }
+
+    /// "Free up space" (`Account::pending_free`): after a successful sync,
+    /// each file that is the same as online becomes a placeholder. The rule
+    /// of each file is saved before its local copy goes. A file that changed
+    /// after the comparison stays. A sync with freed files is a resync: bisync
+    /// sees them as deleted on both sides, and stops when there are many
+    /// (`--max-delete`); the resync right after the sync deletes nothing.
+    fn free_up(&mut self, id: &str) {
+        let Some(a) = self.settings.account(id).cloned() else {
+            return;
+        };
+        if a.pending_free.is_empty() {
+            return;
+        }
+        if let Some(account) = self.settings.account_mut(id) {
+            account.pending_free.clear();
+        }
+        self.save();
+        let file = OnDemand::file(id);
+        let failed = |e: &dyn std::fmt::Display| {
+            tf(
+                "Cannot free up space: {error}",
+                &[("error", &e.to_string())],
+            )
+        };
+        let mut state = match OnDemand::load(&file) {
+            Ok(state) => state,
+            Err(e) => {
+                self.error(Some(id), failed(&format!("{e:#}")));
+                return;
+            }
+        };
+        let mut candidates = Vec::new();
+        let mut kept = 0;
+        let files: Vec<String> = a
+            .pending_free
+            .iter()
+            .filter(|path| {
+                // A top-level path outside the Online only folders counts
+                // only as a file in the root: a folder there has its state.
+                a.is_online_only(path)
+                    || (a.root_on_demand
+                        && !path.contains('/')
+                        && ondemand::local_kind(&a.local_dir, path) == Local::File)
+            })
+            .flat_map(|path| ondemand::local_files_under(&a.local_dir, path))
+            .collect();
+        for (done, local) in files.iter().enumerate() {
+            // The comparison reads each file (a hash), so it can take long.
+            self.emit.send(Event::SyncProgress {
+                account: id.to_string(),
+                text: tnf(
+                    files.len(),
+                    "Freeing up space: {done} of {n} file",
+                    "Freeing up space: {done} of {n} files",
+                    &[("done", &crate::i18n::integer(done as u64))],
+                ),
+                fraction: Some(done as f32 / files.len() as f32),
+                current: Vec::new(),
+            });
+            let Some(stamp) = ondemand::stamp(&a.local_dir, local) else {
+                continue;
+            };
+            match self.same_online(&a, local, stamp) {
+                Ok(true) => candidates.push((local.clone(), stamp)),
+                Ok(false) => kept += 1,
+                Err(e) => {
+                    kept += 1;
+                    self.log(
+                        Some(id),
+                        tf(
+                            "\"{file}\" stays on this computer, because DriveCraft cannot compare it with the online file: {error}",
+                            &[("file", local), ("error", &format!("{e:#}"))],
+                        ),
+                    );
+                }
+            }
+        }
+        // The rules first: a crash after a delete must not leave a local
+        // delete that the next sync copies online.
+        for (path, _) in &candidates {
+            state.online_files.insert(path.clone());
+        }
+        if let Err(e) = state.save(&file) {
+            self.error(Some(id), failed(&format!("{e:#}")));
+            return;
+        }
+        let mut freed = 0;
+        for (path, stamp) in candidates {
+            match ondemand::free_file(&a.local_dir, &path, stamp) {
+                Ok(true) => freed += 1,
+                result => {
+                    // The file is still here: its rule goes, so it syncs.
+                    if ondemand::stamp(&a.local_dir, &path).is_some() {
+                        state.online_files.remove(&path);
+                        kept += 1;
+                    }
+                    if let Err(e) = result {
+                        self.error(
+                            Some(id),
+                            tf(
+                                "Cannot free the space of {file}: {error}",
+                                &[("file", &path), ("error", &e.to_string())],
+                            ),
+                        );
+                    }
+                }
+            }
+        }
+        if let Err(e) = state.save(&file) {
+            self.error(Some(id), failed(&format!("{e:#}")));
+        }
+        if freed > 0 {
+            if let Some(account) = self.settings.account_mut(id) {
+                account.needs_resync = true;
+            }
+            self.save();
+            self.log(
+                Some(id),
+                tn(
+                    freed,
+                    "The space of {n} file is free. The file is only online now.",
+                    "The space of {n} files is free. The files are only online now.",
+                ),
+            );
+        }
+        if kept > 0 {
+            self.log(
+                Some(id),
+                tn(
+                    kept,
+                    "{n} file stays on this computer, because it is not the same as the online file.",
+                    "{n} files stay on this computer, because they are not the same as the online files.",
+                ),
+            );
+        }
+    }
+
+    /// Removes the placeholders of an Online only folder that is now on:
+    /// the next sync downloads its files.
+    /// True when the remote of `a` has hashes, or when DriveCraft cannot
+    /// tell (`operations/fsinfo` fails).
+    fn remote_has_hashes(&self, a: &Account) -> bool {
+        self.rc
+            .call("operations/fsinfo", json!({ "fs": a.remote_fs() }))
+            .map_or(true, |v| {
+                v["Hashes"].as_array().is_none_or(|h| !h.is_empty())
+            })
+    }
+
+    /// The name, size, and modification time (RFC 3339) of the file `path`
+    /// in `fs`, as rclone sees them.
+    fn stat_file(&self, fs: &str, path: &str) -> Option<(String, u64, String)> {
+        let v = self
+            .rc
+            .call(
+                "operations/stat",
+                json!({ "fs": fs, "remote": path, "opt": { "filesOnly": true } }),
+            )
+            .ok()?;
+        let item = &v["item"];
+        Some((
+            item["Path"].as_str()?.to_string(),
+            item["Size"].as_u64()?,
+            item["ModTime"].as_str()?.to_string(),
+        ))
+    }
+
+    /// The lines of the bisync file lists (path1, path2) for a placeholder
+    /// that just downloaded, on a remote without hashes. Without them, bisync
+    /// finds the file new on both sides, and without a common hash it
+    /// downloads the file again to compare it ("check --download").
+    ///
+    /// The lines show the two files as they are at the end of the download,
+    /// so a later change on either side differs from them and syncs. None
+    /// (bisync then compares the file as before) when: the remote has hashes
+    /// (`before` is None), the online file changed during the download, the
+    /// sizes differ, the name has two Unicode forms (a name in the lists that
+    /// does not match the name on the disk would count as a delete), or
+    /// `listing_line` does not accept the name.
+    fn listing_lines(&self, a: &Account, d: &Download) -> Option<(String, String)> {
+        let before = d.before.as_ref()?;
+        if nfc(&d.path) != settings::nfd(&d.path) {
+            return None;
+        }
+        let online = self.stat_file(&a.remote_fs(), &d.path)?;
+        let local = self.stat_file(&a.local_dir.to_string_lossy(), &d.path)?;
+        if (online.1, &online.2) != (before.0, &before.1) || local.1 != online.1 {
+            return None;
+        }
+        let line = |(name, size, time): (String, u64, String)| {
+            crate::listings::listing_line(size, time.parse().ok()?, &name)
+        };
+        Some((line(local)?, line(online)?))
+    }
+
+    /// Adds the lines of `listing_lines` to the file lists of bisync, just
+    /// before a normal sync, when no bisync runs. An error skips them:
+    /// bisync then compares the files as before. A line on one side only
+    /// makes bisync copy the file again; it never deletes.
+    fn add_downloads_to_listings(&mut self, a: &Account, lines: &[(String, String)]) {
+        let dir = Settings::bisync_dir();
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        if crate::listings::locked(&dir, &session) {
+            return;
+        }
+        let file = |side: &str| dir.join(format!("{session}.{side}.lst"));
+        let (lines1, lines2): (Vec<String>, Vec<String>) = lines.iter().cloned().unzip();
+        let result = crate::listings::add_lines(&file("path2"), &lines2)
+            .and_then(|_| crate::listings::add_lines(&file("path1"), &lines1));
+        if let Err(e) = result {
+            eprintln!("DriveCraft: cannot add downloaded files to the bisync lists: {e}");
+        }
+    }
+
+    /// Removes the placeholders of the files in the root of an account, and
+    /// their state: the files in the root sync again, and the next sync
+    /// downloads them. Only placeholders that DriveCraft knows go.
+    fn remove_root_placeholders(&mut self, id: &str) {
+        let Some(a) = self.settings.account(id).cloned() else {
+            return;
+        };
+        let file = OnDemand::file(id);
+        let result = OnDemand::load(&file).and_then(|mut state| {
+            let root_files: Vec<String> = state
+                .online_files
+                .iter()
+                .filter(|p| !p.contains('/'))
+                .cloned()
+                .collect();
+            for path in &root_files {
+                state.online_files.remove(path);
+                state.ids.remove(path);
+            }
+            state.save(&file)?;
+            for path in &root_files {
+                ondemand::remove_placeholder(&a.local_dir, path)?;
+            }
+            Ok(())
+        });
+        if let Err(e) = result {
+            self.error(
+                Some(id),
+                tf(
+                    "Cannot remove the placeholders of {folder}: {error}",
+                    &[("folder", "/"), ("error", &format!("{e:#}"))],
+                ),
+            );
+        }
+    }
+
+    fn remove_placeholders(&mut self, id: &str, folder: &str) {
+        let Some(a) = self.settings.account(id).cloned() else {
+            return;
+        };
+        let file = OnDemand::file(id);
+        let result = OnDemand::load(&file).and_then(|mut state| {
+            state.forget(folder);
+            state.save(&file)?;
+            ondemand::remove_placeholders_under(&a.local_dir, folder)?;
+            Ok(())
+        });
+        if let Err(e) = result {
+            self.error(
+                Some(id),
+                tf(
+                    "Cannot remove the placeholders of {folder}: {error}",
+                    &[("folder", folder), ("error", &format!("{e:#}"))],
+                ),
+            );
+        }
+    }
+
     // ----- sync -----
 
     fn mark_due(&mut self, id: &str) {
@@ -3334,6 +4537,9 @@ impl Engine {
     fn tick(&mut self) {
         self.check_rclone();
         self.check_update();
+        if !self.downloads.is_empty() {
+            self.poll_downloads();
+        }
         if self.sync.is_some() {
             self.poll_job();
             return;
@@ -3415,11 +4621,18 @@ impl Engine {
         // Before a switch change, sync once with the old selection, so that no
         // local change is lost. Without a previous sync (needs_resync) this is
         // only needed when a folder gets removed from this computer.
-        let phase = if a.has_pending() && (!a.needs_resync || !a.pending_unpin.is_empty()) {
+        // "Free up space" also waits for a sync before: it uploads the local
+        // changes, so that the files are the same as online.
+        let free = !a.pending_free.is_empty();
+        let phase = if (a.has_pending() || free) && (!a.needs_resync || !a.pending_unpin.is_empty())
+        {
             Phase::Pre
         } else {
             if a.has_pending() {
                 self.apply_pending(id);
+            }
+            if free {
+                self.free_up(id);
             }
             Phase::Main {
                 resync: self.settings.account(id).is_some_and(|a| a.needs_resync),
@@ -3477,6 +4690,9 @@ impl Engine {
                 )
             })?;
         }
+        // The placeholders change before the sync, and their rules go in
+        // `_filter`: bisync does not compare them with the last resync.
+        let ondemand_rules = self.refresh_placeholders(&a)?.exclude_rules();
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let filters = Settings::filters_file(&id);
         craft_atomic::atomic_write(&filters, rules.as_bytes())?;
@@ -3521,6 +4737,14 @@ impl Engine {
         } else {
             resync
         };
+        let downloaded = self
+            .runtimes
+            .get_mut(&id)
+            .map(|r| std::mem::take(&mut r.downloaded))
+            .unwrap_or_default();
+        if !resync && !downloaded.is_empty() {
+            self.add_downloads_to_listings(&a, &downloaded);
+        }
         let files_before = take_files(&a);
         let mut params = json!({
             "path1": a.local_dir,
@@ -3554,6 +4778,12 @@ impl Engine {
             params["conflictResolve"] = json!(if computer_wins { "none" } else { "newer" });
             params["conflictLoser"] = json!("num");
             params["_config"] = json!({ "SuffixKeepExtension": true });
+        }
+        if !a.online_only.is_empty() || a.root_on_demand {
+            // Through the rc API, these rules come before the rules of the
+            // filter file (tested with v1.76.0), so `+ /folder/**` does not
+            // include the files that are only online.
+            params["_filter"] = json!({ "ExcludeRule": ondemand_rules });
         }
         if a.provider == "sftp" && self.on_storage_box(&a.id) {
             // A Storage Box accepts 10 connections. rclone opens one for each
@@ -3745,7 +4975,10 @@ impl Engine {
                 if let Some(a) = self.settings.account_mut(&id) {
                     a.needs_resync = false;
                 }
-                self.apply_pending(&id);
+                if self.settings.account(&id).is_some_and(Account::has_pending) {
+                    self.apply_pending(&id);
+                }
+                self.free_up(&id);
                 self.check_local_folders(&id);
                 let resync = self.settings.account(&id).is_some_and(|a| a.needs_resync);
                 if let Err(e) = self.start_bisync(Phase::Main { resync }) {
@@ -4210,6 +5443,18 @@ fn home() -> PathBuf {
     dirs::home_dir().unwrap_or_else(|| PathBuf::from("/"))
 }
 
+/// A placeholder download that runs now (`Event::Downloads`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct DownloadProgress {
+    pub account: String,
+    /// The path of the file in the account.
+    pub path: String,
+    /// The bytes that are on this computer now.
+    pub done: u64,
+    /// The size of the file, when rclone knows it.
+    pub total: Option<u64>,
+}
+
 /// A file that is transferring now.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Transfer {
@@ -4637,6 +5882,7 @@ mod tests {
             lock_released: false,
             job_lost: false,
             requested: false,
+            downloaded: Vec::new(),
         }
     }
 

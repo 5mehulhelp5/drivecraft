@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Hvis du endrer den, fyller neste synkronisering den nye mappen. Den gamle mappen blir som den er.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Hvis iPhone ber om tilgang til iCloud-dataene dine på nettet, velger du "Tillat" én gang. Vent deretter: Apple kan bruke et minutt.
 	In its settings, sign out, or unlink this computer.	Logg av i innstillingene til appen, eller fjern koblingen til denne datamaskinen.
-	Included	Inkludert
 	Its first sync starts after you choose the folders for this computer.	Den første synkroniseringen starter når du har valgt mappene for denne datamaskinen.
 	kDrive did not give the list of your drives: {error}	kDrive ga ikke listen over stasjonene dine: {error}
 	Keep the folder on this computer	Behold mappen på denne datamaskinen
@@ -217,7 +216,6 @@
 	Nothing yet.	Ingenting ennå.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Én gang om dagen spør DriveCraft GitHub om en ny versjon. Den sender ingen data om deg. Homebrew, Scoop, Flatpak og AUR oppdaterer DriveCraft selv.
 	Only on this computer. This folder does not sync.	Bare på denne datamaskinen. Denne mappen synkroniseres ikke.
-	Only online	Bare på nett
 	Open	Åpne
 	Open DriveCraft	Åpne DriveCraft
 	Open DriveCraft folder	Åpne DriveCraft-mappen
@@ -269,10 +267,7 @@
 	Sync now	Synkroniser nå
 	Sync problem	Synkroniseringsproblem
 	Sync problem in {name}	Synkroniseringsproblem i {name}
-	Sync to this computer	Synkroniser til denne datamaskinen
-	Sync {name} to this computer	Synkroniser {name} til denne datamaskinen
 	Sync, appearance, and language, for all accounts.	Synkronisering, utseende og språk for alle kontoer.
-	Synced	Synkronisert
 	Syncing {name}	Synkroniserer {name}
 	Syncing {name} now	Synkroniserer {name} nå
 	Syncing · {status}	Synkroniserer · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} GB
 unit	{n} KB	{n} KB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
+	"{file}" is now on this computer.	"{file}" er nå på denne datamaskinen.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	"{file}" er bare på nett, men en fil med dette navnet er på denne datamaskinen. DriveCraft gir den lokale filen et konfliktnavn og synkroniserer den.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Kan ikke vise innholdet i "{folder}" på nett, så plassholderne forblir uendret: {error}
+	Cannot open {file}: {error}	Kan ikke åpne {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Kan ikke fjerne plassholderne i {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Kan ikke oppdatere plassholderen for {path}: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft kjenner ikke denne plassholderen. Den neste synkroniseringen oppdaterer plassholderne.
+	cannot read the list of the files that are only online	kan ikke lese listen over filene som bare er på nett
+	this file is not in the folder of an account	denne filen er ikke i mappen til en konto
+	this is not a placeholder of DriveCraft	dette er ikke en plassholder fra DriveCraft
+	On demand	Ved behov
+	A parent folder has files on demand, so this folder has them too	En overordnet mappe har filer ved behov, så denne mappen har dem også
+	The files show as placeholders. A file downloads when you open its placeholder.	Filene vises som plassholdere. En fil lastes ned når du åpner plassholderen.
+	"{file}" is deleted online too.	"{file}" er også slettet på nett.
+	"{file}" is now "{target}" online too.	"{file}" heter nå også "{target}" på nett.
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	"{file}" blir på denne datamaskinen, fordi DriveCraft ikke kan sammenligne den med filen på nett: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Etter neste synkronisering blir filene som er like som på nett, plassholdere igjen.
+	All files of the folder are on this computer.	Alle filene i mappen er på denne datamaskinen.
+	Cannot delete the files online: {error}	Kan ikke slette filene på nett: {error}
+	Cannot delete {file} online: {error}	Kan ikke slette {file} på nett: {error}
+	Cannot download {file}: {error}	Kan ikke laste ned {file}: {error}
+	Cannot free the space of {file}: {error}	Kan ikke frigjøre plassen til {file}: {error}
+	Cannot free up space: {error}	Kan ikke frigjøre plass: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Kan ikke flytte {file} til {target} på nett, fordi {target} finnes på nett.
+	Cannot move {file} to {target} online: {error}	Kan ikke flytte {file} til {target} på nett: {error}
+	Delete online	Slett på nett
+	Downloading "{file}"…	Laster ned "{file}" …
+	Keep online	Behold på nett
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	Filene er fortsatt på nett. Vil du slette dem på nett også? {provider} har ingen papirkurv: du kan ikke få filene tilbake.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	Filene er fortsatt på nett. Vil du slette dem på nett også? {provider} beholder slettede filer i papirkurven i noen dager.
+	The files stay online. Their placeholders come back at the next sync.	Filene blir på nett. Plassholderne deres kommer tilbake ved neste synkronisering.
+	The folder is not on this computer.	Mappen er ikke på denne datamaskinen.
+	The placeholders come back at the next sync.	Plassholderne kommer tilbake ved neste synkronisering.
+	the provider gave no modification time	leverandøren ga ingen endringstid
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	leverandøren har ingen hash og ingen endringstid for denne filen, så DriveCraft kan ikke sammenligne den
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Plassen til {n} fil er frigjort. Filen er nå bare på nett.|Plassen til {n} filer er frigjort. Filene er nå bare på nett.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Du slettet {n} plassholder. DriveCraft spør før den sletter filen på nett.|Du slettet {n} plassholdere. DriveCraft spør før den sletter filene på nett.
+@plural	and {n} more|and {n} more	og {n} til|og {n} til
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} fil blir på denne datamaskinen, fordi den ikke er lik filen på nett.|{n} filer blir på denne datamaskinen, fordi de ikke er like filene på nett.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} plassholder slettet i {name}|{n} plassholdere slettet i {name}
+	A folder in this folder syncs. Set that folder to Off first.	En mappe i denne mappen synkroniseres. Sett først den mappen til Av.
+	Frees space at next sync	Frigjøres ved neste synk
+	Off	Av
+	On	På
+	You can select this after the next sync.	Du kan velge dette etter neste synkronisering.
+	{name}: {state}	{name}: {state}
+	Files in the root	Filer i rotmappen
+	The files in the root of the account sync to this computer.	Filene i kontoens rotmappe synkroniseres til denne datamaskinen.
+	The file opens when the download is complete.	Filen åpnes når nedlastingen er ferdig.
+	{done} of {total}	{done} av {total}
+@plural	Downloading {n} file|Downloading {n} files	Laster ned {n} fil|Laster ned {n} filer
+	Freeing up space…	Frigjør plass …
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Frigjør plass: {done} av {n} fil|Frigjør plass: {done} av {n} filer
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	"{file}" blir på denne datamaskinen, fordi mappen ikke har filer ved behov. Sett først mappen til Ved behov.
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" er en mappe. Sett den til På i DriveCraft for å laste ned alle filene.
+	Keep only online	Behold bare på nett
+	Keep the files of {name} only online	Behold filene i {name} bare på nett

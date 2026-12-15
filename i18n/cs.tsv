@@ -194,7 +194,6 @@
 	If you change it, the next sync fills the new folder. The old folder stays as it is.	Pokud ji změníte, příští synchronizace naplní novou složku. Stará složka zůstane beze změny.
 	If your iPhone asks for access to your iCloud data on the web, select "Allow" one time. Then wait: Apple can take a minute.	Pokud iPhone požádá o přístup k vašim datům na iCloudu na webu, jednou vyberte „Povolit“. Pak počkejte: může to trvat minutu.
 	In its settings, sign out, or unlink this computer.	V nastavení aplikace se odhlaste nebo odpojte tento počítač.
-	Included	Zahrnuto
 	Its first sync starts after you choose the folders for this computer.	První synchronizace začne, až vyberete složky pro tento počítač.
 	kDrive did not give the list of your drives: {error}	kDrive neposkytl seznam vašich disků: {error}
 	Keep the folder on this computer	Ponechat složku v tomto počítači
@@ -217,7 +216,6 @@
 	Nothing yet.	Zatím nic.
 	Once a day, DriveCraft asks GitHub for a new version. It sends no data about you. Homebrew, Scoop, Flatpak, and the AUR update DriveCraft themselves.	Jednou denně se DriveCraft zeptá GitHubu na novou verzi. Neposílá o vás žádná data. Homebrew, Scoop, Flatpak a AUR aktualizují DriveCraft samy.
 	Only on this computer. This folder does not sync.	Jen v tomto počítači. Tato složka se nesynchronizuje.
-	Only online	Jen online
 	Open	Otevřít
 	Open DriveCraft	Otevřít DriveCraft
 	Open DriveCraft folder	Otevřít složku DriveCraft
@@ -269,10 +267,7 @@
 	Sync now	Synchronizovat nyní
 	Sync problem	Problém se synchronizací
 	Sync problem in {name}	Problém se synchronizací v účtu {name}
-	Sync to this computer	Synchronizovat do tohoto počítače
-	Sync {name} to this computer	Synchronizovat {name} do tohoto počítače
 	Sync, appearance, and language, for all accounts.	Synchronizace, vzhled a jazyk pro všechny účty.
-	Synced	Synchronizováno
 	Syncing {name}	Synchronizace účtu {name}
 	Syncing {name} now	Probíhá synchronizace účtu {name}
 	Syncing · {status}	Synchronizace · {status}
@@ -385,3 +380,60 @@ unit	{n} GB	{n} GB
 unit	{n} KB	{n} kB
 unit	{n} MB	{n} MB
 unit	{n} TB	{n} TB
+	"{file}" is now on this computer.	„{file}“ je nyní v tomto počítači.
+	"{file}" is only online, but a file with this name is on this computer. DriveCraft gives the local file a conflict name, and syncs it.	„{file}“ je jen online, ale v tomto počítači je soubor se stejným názvem. DriveCraft dá místnímu souboru název konfliktu a synchronizuje ho.
+	Cannot list "{folder}" online, so its placeholders stay as they are: {error}	Složku „{folder}“ nelze vypsat online, a proto její zástupné soubory zůstávají beze změny: {error}
+	Cannot open {file}: {error}	Nelze otevřít {file}: {error}
+	Cannot remove the placeholders of {folder}: {error}	Nelze odstranit zástupné soubory složky {folder}: {error}
+	Cannot update the placeholder of {path}: {error}	Nelze aktualizovat zástupný soubor {path}: {error}
+	DriveCraft does not know this placeholder. The next sync updates the placeholders.	DriveCraft tento zástupný soubor nezná. Příští synchronizace zástupné soubory aktualizuje.
+	cannot read the list of the files that are only online	nelze přečíst seznam souborů, které jsou jen online
+	this file is not in the folder of an account	tento soubor není ve složce žádného účtu
+	this is not a placeholder of DriveCraft	toto není zástupný soubor DriveCraftu
+	On demand	Na vyžádání
+	A parent folder has files on demand, so this folder has them too	Nadřazená složka má soubory na vyžádání, takže je má i tato složka
+	The files show as placeholders. A file downloads when you open its placeholder.	Soubory se zobrazí jako zástupné soubory. Soubor se stáhne, když otevřete jeho zástupný soubor.
+	"{file}" is deleted online too.	„{file}“ je smazán i online.
+	"{file}" is now "{target}" online too.	„{file}“ je nyní i online „{target}“.
+	"{file}" stays on this computer, because DriveCraft cannot compare it with the online file: {error}	„{file}“ zůstává v tomto počítači, protože DriveCraft ho nemůže porovnat se souborem online: {error}
+	After the next sync, the files that are the same as online become placeholders again.	Po příští synchronizaci se soubory, které jsou stejné jako online, opět stanou zástupnými soubory.
+	All files of the folder are on this computer.	Všechny soubory složky jsou v tomto počítači.
+	Cannot delete the files online: {error}	Nelze smazat soubory online: {error}
+	Cannot delete {file} online: {error}	Nelze smazat {file} online: {error}
+	Cannot download {file}: {error}	Nelze stáhnout {file}: {error}
+	Cannot free the space of {file}: {error}	Nelze uvolnit místo souboru {file}: {error}
+	Cannot free up space: {error}	Nelze uvolnit místo: {error}
+	Cannot move {file} to {target} online, because {target} exists online.	Nelze přesunout {file} do {target} online, protože {target} online existuje.
+	Cannot move {file} to {target} online: {error}	Nelze přesunout {file} do {target} online: {error}
+	Delete online	Smazat online
+	Downloading "{file}"…	Stahování „{file}“…
+	Keep online	Ponechat online
+	The files are still online. Do you want to delete them online too? {provider} has no trash: you cannot get the files back.	Soubory jsou stále online. Chcete je smazat i online? {provider} nemá koš: soubory nelze vrátit.
+	The files are still online. Do you want to delete them online too? {provider} keeps deleted files in its trash for some days.	Soubory jsou stále online. Chcete je smazat i online? {provider} uchovává smazané soubory v koši několik dní.
+	The files stay online. Their placeholders come back at the next sync.	Soubory zůstávají online. Jejich zástupné soubory se vrátí při příští synchronizaci.
+	The folder is not on this computer.	Složka není v tomto počítači.
+	The placeholders come back at the next sync.	Zástupné soubory se vrátí při příští synchronizaci.
+	the provider gave no modification time	poskytovatel neuvedl čas změny
+	the provider has no hash and no modification time for this file, so DriveCraft cannot compare it	poskytovatel nemá pro tento soubor hash ani čas změny, a proto ho DriveCraft nemůže porovnat
+@plural	The space of {n} file is free. The file is only online now.|The space of {n} files is free. The files are only online now.	Místo {n} souboru je uvolněno. Soubor je nyní jen online.|Místo {n} souborů je uvolněno. Soubory jsou nyní jen online.|Místo {n} souborů je uvolněno. Soubory jsou nyní jen online.
+@plural	You deleted {n} placeholder. DriveCraft asks before it deletes the file online.|You deleted {n} placeholders. DriveCraft asks before it deletes the files online.	Smazali jste {n} zástupný soubor. DriveCraft se zeptá, než smaže soubor online.|Smazali jste {n} zástupné soubory. DriveCraft se zeptá, než smaže soubory online.|Smazali jste {n} zástupných souborů. DriveCraft se zeptá, než smaže soubory online.
+@plural	and {n} more|and {n} more	a {n} další|a {n} další|a {n} dalších
+@plural	{n} file stays on this computer, because it is not the same as the online file.|{n} files stay on this computer, because they are not the same as the online files.	{n} soubor zůstává v tomto počítači, protože není stejný jako soubor online.|{n} soubory zůstávají v tomto počítači, protože nejsou stejné jako soubory online.|{n} souborů zůstává v tomto počítači, protože nejsou stejné jako soubory online.
+@plural	{n} placeholder deleted in {name}|{n} placeholders deleted in {name}	{n} zástupný soubor smazán v {name}|{n} zástupné soubory smazány v {name}|{n} zástupných souborů smazáno v {name}
+	A folder in this folder syncs. Set that folder to Off first.	Složka v této složce se synchronizuje. Nejprve ji nastavte na Vypnuto.
+	Frees space at next sync	K uvolnění
+	Off	Vypnuto
+	On	Zapnuto
+	You can select this after the next sync.	Tuto možnost můžete zvolit po příští synchronizaci.
+	{name}: {state}	{name}: {state}
+	Files in the root	Soubory v kořenové složce
+	The files in the root of the account sync to this computer.	Soubory v kořenové složce účtu se synchronizují s tímto počítačem.
+	The file opens when the download is complete.	Soubor se otevře po dokončení stahování.
+	{done} of {total}	{done} z {total}
+@plural	Downloading {n} file|Downloading {n} files	Stahuje se {n} soubor|Stahují se {n} soubory|Stahuje se {n} souborů
+	Freeing up space…	Uvolňuje se místo…
+@plural	Freeing up space: {done} of {n} file|Freeing up space: {done} of {n} files	Uvolňuje se místo: {done} z {n} souboru|Uvolňuje se místo: {done} z {n} souborů|Uvolňuje se místo: {done} z {n} souborů
+	"{file}" stays on this computer, because its folder does not have files on demand. Set the folder to On demand first.	„{file}“ zůstává v tomto počítači, protože jeho složka nemá soubory na vyžádání. Nejprve nastavte složku na Na vyžádání.
+	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	„{folder}“ je složka. Chcete-li stáhnout všechny její soubory, nastavte ji v DriveCraft na Zapnuto.
+	Keep only online	Ponechat jen online
+	Keep the files of {name} only online	Ponechat soubory složky {name} jen online
