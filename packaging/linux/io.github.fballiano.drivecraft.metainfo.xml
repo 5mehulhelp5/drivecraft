@@ -87,6 +87,15 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.25.0" date="2026-12-15">
+      <description>
+        <ul>
+          <li>New: a conflict window. When a file changed on this computer and online between two syncs, Overview shows a conflict card. "Resolve conflicts" shows each version with its origin, the time of the change, and the size. Keep one version: the other versions go to the Trash, and the next sync deletes them online. Or keep all versions.</li>
+          <li>Activity no longer shows the conflict names that a sync gives to files as uploads.</li>
+          <li>A long card title wraps in the card.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.24.0" date="2026-12-15">
       <description>
         <ul>
