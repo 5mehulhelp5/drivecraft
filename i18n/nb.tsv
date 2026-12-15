@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" er en mappe. Sett den til På i DriveCraft for å laste ned alle filene.
 	Keep only online	Behold bare på nett
 	Keep the files of {name} only online	Behold filene i {name} bare på nett
+	A file with the original name is on this computer. Move it, then try again.	Det finnes en fil med det opprinnelige navnet på denne datamaskinen. Flytt den, og prøv igjen.
+	Cannot keep the version of "{file}": {error}	Kan ikke beholde versjonen av "{file}": {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft beholder alle versjonene av "{file}".
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft beholder én versjon av "{file}". De andre versjonene er i papirkurven. Den neste synkroniseringen sender endringen til nettet.
+	This version is not on this computer any more.	Denne versjonen er ikke lenger på denne datamaskinen.
+	Choose the version to keep	Velg versjonen du vil beholde
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Disse filene ble endret på denne datamaskinen og i {provider} mellom to synkroniseringer. DriveCraft flytter de andre versjonene til papirkurven, og den neste synkroniseringen sletter dem på nett.
+	Close	Lukk
+	Keep all	Behold alle
+	All versions stay, each with its own name.	Alle versjonene blir værende, hver med sitt eget navn.
+	From this computer	Fra denne datamaskinen
+	From {provider}	Fra {provider}
+	Version	Versjon
+	Changed {time}	Endret {time}
+	Keep this version	Behold denne versjonen
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} konflikt i {name}|{n} konflikter i {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Disse filene ble endret på denne datamaskinen og på nett. DriveCraft beholder alle versjonene til du velger én.
+	Resolve conflicts	Løs konflikter

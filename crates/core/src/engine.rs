@@ -4,7 +4,7 @@
 //! Each account syncs on its own, but only one sync runs at a time: the
 //! accounts take turns.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 
+use crate::conflicts::{self, Conflict};
 use crate::i18n::{later, t, tf, tn, tnf};
 use crate::listings::{move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
@@ -101,6 +102,16 @@ pub enum Command {
     ConfirmDeletes {
         account: String,
         delete: bool,
+    },
+    /// The answer to a conflict (`Account::conflicts`): `path` is its
+    /// original path. With `keep`, the path of a version, the other
+    /// versions go to the Trash and the kept version gets the original
+    /// name; the next sync sends the change online. Without it, all
+    /// versions stay, and DriveCraft forgets the conflict.
+    ResolveConflict {
+        account: String,
+        path: String,
+        keep: Option<String>,
     },
     /// Frees the space of a file or folder in an Online only folder: after
     /// the next sync, each file that is the same as online becomes a
@@ -474,8 +485,8 @@ struct RunningSync {
     live_errors: HashSet<String>,
     /// The files that this sync found blocked for the first time.
     newly_blocked: usize,
-    /// The original paths (NFC) of the conflict copies of this sync.
-    conflicts: HashSet<String>,
+    /// The conflicts of this sync, by the NFC form of the original path.
+    conflicts: BTreeMap<String, Conflict>,
     /// True when the provider stopped a transfer at the transfer limit of
     /// the account (`transfer_limit_hint`).
     transfer_limit: bool,
@@ -494,7 +505,7 @@ impl RunningSync {
             live_paths: HashSet::new(),
             live_errors: HashSet::new(),
             newly_blocked: 0,
-            conflicts: HashSet::new(),
+            conflicts: BTreeMap::new(),
             transfer_limit: false,
         }
     }
@@ -907,6 +918,11 @@ impl Engine {
                 ),
             },
             Command::ConfirmDeletes { account, delete } => self.confirm_deletes(&account, delete),
+            Command::ResolveConflict {
+                account,
+                path,
+                keep,
+            } => self.resolve_conflict(&account, &path, keep.as_deref()),
             Command::KeepLocalOnly { account, name } => {
                 if is_safe_relative(&name)
                     && !name.contains('/')
@@ -3813,6 +3829,65 @@ impl Engine {
         }
     }
 
+    /// The answer to a conflict (`Command::ResolveConflict`).
+    fn resolve_conflict(&mut self, id: &str, path: &str, keep: Option<&str>) {
+        if self.sync.as_ref().is_some_and(|s| s.account == id) {
+            self.error(
+                Some(id),
+                t("This account syncs now. Wait until the sync is complete.").into(),
+            );
+            return;
+        }
+        let Some(a) = self.settings.account(id) else {
+            return;
+        };
+        let Some(conflict) = a.conflicts.iter().find(|c| c.path == path).cloned() else {
+            return;
+        };
+        let local_dir = a.local_dir.clone();
+        // The same checks as before a sync: never change files in a folder
+        // that DriveCraft must not touch.
+        if let Err(e) = check_local_dir(&local_dir, &home(), &self.settings.other_account_dirs(id))
+        {
+            self.error(Some(id), format!("{e:#}"));
+            return;
+        }
+        if let Some(keep) = keep {
+            if let Err(e) = conflicts::resolve(&local_dir, &conflict, keep, move_to_trash) {
+                self.error(
+                    Some(id),
+                    tf(
+                        "Cannot keep the version of \"{file}\": {error}",
+                        &[("file", path), ("error", &format!("{e:#}"))],
+                    ),
+                );
+                return;
+            }
+            self.log(
+                Some(id),
+                tf(
+                    "DriveCraft keeps one version of \"{file}\". The other versions are in \
+                     the Trash. The next sync sends the change online.",
+                    &[("file", path)],
+                ),
+            );
+            // Send the change online soon.
+            self.mark_due(id);
+        } else {
+            self.log(
+                Some(id),
+                tf(
+                    "DriveCraft keeps all versions of \"{file}\".",
+                    &[("file", path)],
+                ),
+            );
+        }
+        if let Some(a) = self.settings.account_mut(id) {
+            a.conflicts.retain(|c| c.path != path);
+        }
+        self.save();
+    }
+
     /// The answer to the delete question (`Command::ConfirmDeletes`). With
     /// `delete`, each placeholder that is still missing is deleted online.
     /// Without it, the placeholders come back at the next sync.
@@ -5157,7 +5232,8 @@ impl Engine {
             .into_iter()
             .filter(|c| sync.live_paths.insert(nfc(&c.path)))
             .collect();
-        mark_conflicts(&mut changes, &mut sync.conflicts);
+        mark_conflicts(&mut changes, &mut sync.conflicts, true);
+        settings_changed |= account.add_conflicts(sync.conflicts.values());
         sync.changed_count += changes.len();
         for m in messages {
             self.log(Some(&id), m);
@@ -5235,7 +5311,8 @@ impl Engine {
             matches!(c.kind, ChangeKind::DeletedHere | ChangeKind::DeletedOnline)
                 || !sync.live_paths.contains(&nfc(&c.path))
         });
-        mark_conflicts(&mut changes, &mut sync.conflicts);
+        mark_conflicts(&mut changes, &mut sync.conflicts, false);
+        let found: Vec<Conflict> = sync.conflicts.values().cloned().collect();
         sync.changed_count += changes.len();
         let saved = after.save(&Settings::snapshot_file(&id));
         runtime.last_files = Some(after);
@@ -5247,6 +5324,13 @@ impl Engine {
                     &[("error", &format!("{e:#}"))],
                 ),
             );
+        }
+        if self
+            .settings
+            .account_mut(&id)
+            .is_some_and(|a| a.add_conflicts(&found))
+        {
+            self.save();
         }
         if !changes.is_empty() {
             self.emit.send(Event::FilesChanged {
@@ -5326,10 +5410,15 @@ impl Engine {
     /// and sends them to the UI when the list changes. Each new folder gets
     /// one log entry.
     fn check_local_folders(&mut self, id: &str) {
+        // bisync renames the versions of a conflict while it runs.
+        let syncing = self.sync.as_ref().is_some_and(|s| s.account == id);
         let Some(a) = self.settings.account_mut(id) else {
             return;
         };
-        let pruned = a.prune_local_only();
+        let mut pruned = a.prune_local_only();
+        if !syncing {
+            pruned |= a.prune_conflicts();
+        }
         let found = a.new_local_folders();
         if pruned {
             self.save();
@@ -5547,6 +5636,12 @@ fn live_transfers(v: &Value, remote_fs: &str, seen: &mut HashSet<String>) -> Liv
         // for a file that a different client uploaded without one). It
         // copies nothing.
         if t["dstFs"].as_str().is_none_or(str::is_empty) {
+            continue;
+        }
+        // A move on one side, for example the conflict name that bisync
+        // gives a version (tested with v1.76.0). rclone names the old path.
+        // It copies nothing between the two sides.
+        if same_fs(t["srcFs"].as_str(), t["dstFs"].as_str().unwrap_or_default()) {
             continue;
         }
         let kind = if same_fs(t["srcFs"].as_str(), remote_fs) {
@@ -6183,7 +6278,15 @@ mod tests {
               "what": "transferring" },
             { "name": "Readme.md", "error": "", "checked": false, "group": "job/6",
               "started_at": "2026-11-18T23:08:46Z", "srcFs": "onedrive:", "dstFs": "",
-              "what": "transferring" }
+              "what": "transferring" },
+            // The conflict names of bisync: a move on one side, with the
+            // old name (tested with v1.76.0).
+            { "name": "plan.docx", "error": "", "checked": false, "group": "job/6",
+              "started_at": "2026-11-18T23:08:47Z", "srcFs": "/Users/demo/DriveCraft/OneDrive",
+              "dstFs": "/Users/demo/DriveCraft/OneDrive", "what": "transferring" },
+            { "name": "budget.xlsx", "error": "", "checked": false, "group": "job/6",
+              "started_at": "2026-11-18T23:08:48Z", "srcFs": "onedrive:",
+              "dstFs": "onedrive:", "what": "transferring" }
         ]});
         let mut seen = HashSet::new();
         let live = live_transfers(&v, "onedrive:", &mut seen);

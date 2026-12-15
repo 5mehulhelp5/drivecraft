@@ -79,9 +79,10 @@ pub fn list_card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> InnerRespons
 /// The title row of a card: an icon, a title, and an optional subtitle.
 pub fn card_title(ui: &mut Ui, icon: &str, title: &str, subtitle: Option<&str>) {
     let t = Tokens::of(ui);
-    ui.horizontal(|ui| {
+    ui.horizontal_top(|ui| {
         ui.label(RichText::new(icon).font(icon_font(16.0)).color(t.icon));
-        ui.label(RichText::new(title).font(semibold(14.0)).color(t.text));
+        // A long title (some languages) wraps in the card.
+        ui.add(egui::Label::new(RichText::new(title).font(semibold(14.0)).color(t.text)).wrap());
     });
     if let Some(sub) = subtitle {
         ui.label(RichText::new(sub).font(regular(12.5)).color(t.text_dim));

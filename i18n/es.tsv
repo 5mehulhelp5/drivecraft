@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" es una carpeta. Para descargar todos sus archivos, ponla en Activado en DriveCraft.
 	Keep only online	Mantener solo en línea
 	Keep the files of {name} only online	Mantener los archivos de {name} solo en línea
+	A file with the original name is on this computer. Move it, then try again.	Hay un archivo con el nombre original en este equipo. Muévalo y vuelva a intentarlo.
+	Cannot keep the version of "{file}": {error}	No se puede mantener la versión de "{file}": {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft mantiene todas las versiones de "{file}".
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft mantiene una versión de "{file}". Las otras versiones están en la Papelera. La próxima sincronización envía el cambio en línea.
+	This version is not on this computer any more.	Esta versión ya no está en este equipo.
+	Choose the version to keep	Elija la versión que quiere mantener
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Estos archivos cambiaron en este equipo y en {provider} entre dos sincronizaciones. DriveCraft mueve las otras versiones a la Papelera, y la próxima sincronización las elimina en línea.
+	Close	Cerrar
+	Keep all	Mantener todas
+	All versions stay, each with its own name.	Todas las versiones se quedan, cada una con su propio nombre.
+	From this computer	De este equipo
+	From {provider}	De {provider}
+	Version	Versión
+	Changed {time}	Cambiado el {time}
+	Keep this version	Mantener esta versión
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} conflicto en {name}|{n} conflictos en {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Estos archivos cambiaron en este equipo y en línea. DriveCraft mantiene todas las versiones hasta que elija una.
+	Resolve conflicts	Resolver conflictos

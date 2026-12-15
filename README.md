@@ -57,7 +57,7 @@ more than ten years. DriveCraft includes rclone, so you install nothing else.
 - **Live activity.** See each file while it transfers, and each file that a
   sync changed.
 - **Safe by design.** A missing folder stops the sync, so it cannot delete
-  your files online. A file that changed on both sides keeps both versions.
+  your files online. A file that changed on both sides keeps both versions until you choose one.
   DriveCraft refuses the folders of other cloud apps.
 - **In the tray.** DriveCraft runs in the menu bar or the system tray, like
   the official apps.
@@ -249,6 +249,10 @@ Each folder syncs to this computer, stays only online, or has [files on demand](
 - A provider can end a sign-in, for example after you change your password. Then DriveCraft stops the sync of that account and shows **Sign in again** in **Overview** and on the account page. Your files stay on this computer. After the new sign-in, the sync continues.
   To sign in again at a different time, use **Sign in again** on the **Account** tab.
 - When a file changed on this computer and online since the last sync, DriveCraft keeps both versions. The newer version keeps the name. The other version gets a copy with "conflict" in the name, for example `report.conflict1.docx`, on both sides. **Activity** shows it as a conflict copy.
+  Then **Overview** shows a conflict card with the files that changed on the two sides. Click **Resolve conflicts** to open the conflict window. It shows each version with its origin (this computer or online), the time of the change, and the size. **Open** opens a version.
+  - **Keep this version**: DriveCraft moves the other versions to the Trash, and the kept version gets the original name. The next sync sends the kept version online and deletes the other versions online.
+  - **Keep all**: all versions stay, each with its own name. DriveCraft does not ask again.
+  When you delete or rename a conflict copy yourself, DriveCraft does not ask about that file.
 - DriveCraft never syncs system files: `.DS_Store`, `._*`, `Thumbs.db`, `desktop.ini`, and Office lock files (`~$*`, `.~lock.*`).
 
 DriveCraft refuses a folder that a different cloud app syncs, because two apps that sync the same folder can delete files:
@@ -350,15 +354,21 @@ DriveCraft is a new project. Keep a backup of the files that you cannot lose. Mo
 ### What happens when a file changes on this computer and online?
 
 DriveCraft keeps both versions. The newer version keeps the name. The other version gets a copy with "conflict" in the name, for example `report.conflict1.docx`. MEGA works differently: see [Providers](#providers).
+Then **Overview** asks you to choose the version to keep. The other versions go to the Trash, so you can get them back. You can also keep all versions. See [How it works](#how-it-works).
 
 ### Does DriveCraft have placeholder files, like Files On-Demand?
 
 Yes. Make a folder **On demand**, and DriveCraft shows a placeholder for each file. A file downloads when you open its placeholder. See [Files on demand](#files-on-demand).
-The placeholders have the suffix `.drivecraft`, so programs other than the file manager see that name. Placeholders with the real name of the file are not planned: see the [plan](#plan).
+The placeholders have the suffix `.drivecraft`, so programs other than the file manager see that name. Placeholders with the real name of the file are not planned. They need a different engine on each system (File Provider on macOS, Cloud Files on Windows), and File Provider moves the folder to `~/Library/CloudStorage`.
+Status icons in Finder and Explorer are not planned either. They need an extension that always runs in Finder and in Explorer.
 
 ### How fast does a change sync?
 
-DriveCraft syncs each account every 10 minutes by default. To sync immediately, click **Sync now**. The button at the top of Overview syncs all accounts; the button in the row of an account syncs only that account. A sync each time a local file changes is not planned: see the [plan](#plan).
+DriveCraft syncs each account every 10 minutes by default. To sync immediately, click **Sync now**. The button at the top of Overview syncs all accounts; the button in the row of an account syncs only that account. A sync each time a local file changes is not planned. Each sync reads the list of all files on the two sides, so a sync after each save is slow and makes many requests to the provider. Use a shorter interval or **Sync now**.
+
+### Does DriveCraft show notifications?
+
+No. The tray icon shows when a sync has a problem or when an account needs a new sign-in. **Overview** shows the questions, for example a file that changed on this computer and online.
 
 ### Can DriveCraft see my files or my password?
 
@@ -528,7 +538,7 @@ With Advanced Data Protection, your iPhone asks one time for access to your iClo
 rclone cannot set the modification time of a file on MEGA, so the two-way sync cannot find the newer version. For MEGA, this computer has priority:
 
 - A full sync (the first sync, a change of folders, **Full resync**) keeps the copy on this computer when a file is different on the two sides.
-- When a file changed on the two sides between two syncs, DriveCraft keeps both versions as conflict copies.
+- When a file changed on the two sides between two syncs, DriveCraft keeps both versions as conflict copies. **Overview** asks you to choose the version to keep.
 - DriveCraft finds new, deleted, and changed files on MEGA, but not a change that keeps the same file size.
 - A free MEGA account can transfer only a limited amount in some hours. When the limit is used up, the sync stops with a message, and continues at a later sync.
 
@@ -589,27 +599,6 @@ The links open the project that is selected at the top of the Google Cloud page.
 - DriveCraft syncs "My Drive". Shared drives and the files in "Shared with me" do not sync.
 - Google Docs, Sheets, and Slides stay only online. A local copy of them is not safe in a two-way sync.
 - When Google ends the sign-in, DriveCraft asks you to sign in again. If you deleted your Google app, make a new app, and type its client ID and client secret in **Sign in again**. To keep your app, leave the two fields empty.
-
-## Plan
-
-Done:
-
-- One or more accounts of OneDrive, Google Drive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP, S3, and pixeldrain.
-- One local folder for each account, with three choices for each folder: **Off**, **On demand**, and **On**.
-- A sync at an interval, and **Sync now**.
-- A tray icon.
-- Files on demand, with items in the right-click menu of Finder and Explorer.
-
-Next:
-
-- A conflict window: when a file changed on this computer and online, you choose the version to keep.
-
-Not planned:
-
-- A sync each time a local file changes. Each sync reads the list of all files on the two sides, so a sync after each save is slow and makes many requests to the provider. Use a shorter interval or **Sync now**.
-- Notifications. The tray icon shows when a sync has a problem or when an account needs a new sign-in.
-- Placeholders with the real name of the file. They need a different engine on each system (File Provider on macOS, Cloud Files on Windows), and File Provider moves the folder to `~/Library/CloudStorage`.
-- Status icons in Finder and Explorer. They need an extension that always runs in Finder and in Explorer.
 
 ## Star history
 

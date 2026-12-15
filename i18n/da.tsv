@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" er en mappe. Sæt den til Til i DriveCraft for at downloade alle dens filer.
 	Keep only online	Behold kun online
 	Keep the files of {name} only online	Behold filerne i {name} kun online
+	A file with the original name is on this computer. Move it, then try again.	Der er en fil med det oprindelige navn på denne computer. Flyt den, og prøv igen.
+	Cannot keep the version of "{file}": {error}	Kan ikke beholde versionen af "{file}": {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft beholder alle versioner af "{file}".
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft beholder én version af "{file}". De andre versioner er i papirkurven. Den næste synkronisering sender ændringen online.
+	This version is not on this computer any more.	Denne version er ikke længere på denne computer.
+	Choose the version to keep	Vælg den version, du vil beholde
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Disse filer blev ændret på denne computer og i {provider} mellem to synkroniseringer. DriveCraft flytter de andre versioner til papirkurven, og den næste synkronisering sletter dem online.
+	Close	Luk
+	Keep all	Behold alle
+	All versions stay, each with its own name.	Alle versioner bliver, hver med sit eget navn.
+	From this computer	Fra denne computer
+	From {provider}	Fra {provider}
+	Version	Version
+	Changed {time}	Ændret {time}
+	Keep this version	Behold denne version
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} konflikt i {name}|{n} konflikter i {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Disse filer blev ændret på denne computer og online. DriveCraft beholder alle versioner, indtil du vælger én.
+	Resolve conflicts	Løs konflikter

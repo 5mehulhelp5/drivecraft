@@ -437,3 +437,21 @@ unit	{n} TB	{n} Tt
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" on kansio. Jos haluat ladata kaikki sen tiedostot, aseta se DriveCraftissa tilaan Päällä.
 	Keep only online	Pidä vain verkossa
 	Keep the files of {name} only online	Pidä kohteen {name} tiedostot vain verkossa
+	A file with the original name is on this computer. Move it, then try again.	Tällä tietokoneella on tiedosto, jolla on alkuperäinen nimi. Siirrä se ja yritä sitten uudelleen.
+	Cannot keep the version of "{file}": {error}	Tiedoston "{file}" versiota ei voi säilyttää: {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft säilyttää kaikki tiedoston "{file}" versiot.
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft säilyttää yhden tiedoston "{file}" version. Muut versiot ovat roskakorissa. Seuraava synkronointi lähettää muutoksen verkkoon.
+	This version is not on this computer any more.	Tämä versio ei ole enää tällä tietokoneella.
+	Choose the version to keep	Valitse säilytettävä versio
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Nämä tiedostot muuttuivat tällä tietokoneella ja palvelussa {provider} kahden synkronoinnin välillä. DriveCraft siirtää muut versiot roskakoriin, ja seuraava synkronointi poistaa ne verkosta.
+	Close	Sulje
+	Keep all	Säilytä kaikki
+	All versions stay, each with its own name.	Kaikki versiot säilyvät, kukin omalla nimellään.
+	From this computer	Tältä tietokoneelta
+	From {provider}	Palvelusta {provider}
+	Version	Versio
+	Changed {time}	Muutettu {time}
+	Keep this version	Säilytä tämä versio
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} ristiriita tilissä {name}|{n} ristiriitaa tilissä {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Nämä tiedostot muuttuivat tällä tietokoneella ja verkossa. DriveCraft säilyttää kaikki versiot, kunnes valitset yhden.
+	Resolve conflicts	Ratkaise ristiriidat

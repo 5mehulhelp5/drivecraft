@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" é uma pasta. Para baixar todos os arquivos dela, defina-a como Ativado no DriveCraft.
 	Keep only online	Manter só online
 	Keep the files of {name} only online	Manter os arquivos de {name} só online
+	A file with the original name is on this computer. Move it, then try again.	Há um arquivo com o nome original neste computador. Mova-o e tente novamente.
+	Cannot keep the version of "{file}": {error}	Não é possível manter a versão de "{file}": {error}
+	DriveCraft keeps all versions of "{file}".	O DriveCraft mantém todas as versões de "{file}".
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	O DriveCraft mantém uma versão de "{file}". As outras versões estão na Lixeira. A próxima sincronização envia a alteração para a nuvem.
+	This version is not on this computer any more.	Esta versão não está mais neste computador.
+	Choose the version to keep	Escolha a versão que deseja manter
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Estes arquivos foram alterados neste computador e no {provider} entre duas sincronizações. O DriveCraft move as outras versões para a Lixeira, e a próxima sincronização as exclui online.
+	Close	Fechar
+	Keep all	Manter todas
+	All versions stay, each with its own name.	Todas as versões ficam, cada uma com seu próprio nome.
+	From this computer	Deste computador
+	From {provider}	Do {provider}
+	Version	Versão
+	Changed {time}	Alterado em {time}
+	Keep this version	Manter esta versão
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} conflito em {name}|{n} conflitos em {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Estes arquivos foram alterados neste computador e online. O DriveCraft mantém todas as versões até você escolher uma.
+	Resolve conflicts	Resolver conflitos

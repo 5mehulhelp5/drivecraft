@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	„{folder}” to folder. Aby pobrać wszystkie jego pliki, ustaw go w DriveCraft na Wł.
 	Keep only online	Zachowaj tylko w chmurze
 	Keep the files of {name} only online	Zachowaj pliki z {name} tylko w chmurze
+	A file with the original name is on this computer. Move it, then try again.	Na tym komputerze jest plik o oryginalnej nazwie. Przenieś go, a następnie spróbuj ponownie.
+	Cannot keep the version of "{file}": {error}	Nie można zachować wersji pliku „{file}”: {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft zachowuje wszystkie wersje pliku „{file}”.
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft zachowuje jedną wersję pliku „{file}”. Pozostałe wersje są w Koszu. Następna synchronizacja wyśle zmianę do chmury.
+	This version is not on this computer any more.	Tej wersji nie ma już na tym komputerze.
+	Choose the version to keep	Wybierz wersję do zachowania
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Te pliki zmieniły się na tym komputerze i w {provider} między dwiema synchronizacjami. DriveCraft przenosi pozostałe wersje do Kosza, a następna synchronizacja usuwa je z chmury.
+	Close	Zamknij
+	Keep all	Zachowaj wszystkie
+	All versions stay, each with its own name.	Wszystkie wersje zostają, każda pod własną nazwą.
+	From this computer	Z tego komputera
+	From {provider}	Z {provider}
+	Version	Wersja
+	Changed {time}	Zmieniono {time}
+	Keep this version	Zachowaj tę wersję
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} konflikt w {name}|{n} konflikty w {name}|{n} konfliktów w {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Te pliki zmieniły się na tym komputerze i w chmurze. DriveCraft zachowuje wszystkie wersje, dopóki nie wybierzesz jednej.
+	Resolve conflicts	Rozwiąż konflikty

@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" bir klasör. Tüm dosyalarını indirmek için DriveCraft içinde Açık olarak ayarlayın.
 	Keep only online	Yalnızca çevrimiçi tut
 	Keep the files of {name} only online	{name} dosyalarını yalnızca çevrimiçi tut
+	A file with the original name is on this computer. Move it, then try again.	Bu bilgisayarda özgün ada sahip bir dosya var. Dosyayı taşıyın, sonra yeniden deneyin.
+	Cannot keep the version of "{file}": {error}	"{file}" sürümü tutulamıyor: {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft "{file}" dosyasının tüm sürümlerini tutar.
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft "{file}" dosyasının bir sürümünü tutar. Diğer sürümler Çöp Sepeti'nde. Sonraki eşitleme değişikliği çevrimiçine gönderir.
+	This version is not on this computer any more.	Bu sürüm artık bu bilgisayarda değil.
+	Choose the version to keep	Tutulacak sürümü seçin
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Bu dosyalar iki eşitleme arasında bu bilgisayarda ve {provider} içinde değişti. DriveCraft diğer sürümleri Çöp Sepeti'ne taşır ve sonraki eşitleme onları çevrimiçinde siler.
+	Close	Kapat
+	Keep all	Tümünü tut
+	All versions stay, each with its own name.	Tüm sürümler kalır, her biri kendi adıyla.
+	From this computer	Bu bilgisayardan
+	From {provider}	{provider} kaynağından
+	Version	Sürüm
+	Changed {time}	Değiştirilme: {time}
+	Keep this version	Bu sürümü tut
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{name} içinde {n} çakışma|{name} içinde {n} çakışma
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Bu dosyalar bu bilgisayarda ve çevrimiçinde değişti. DriveCraft siz birini seçene kadar tüm sürümleri tutar.
+	Resolve conflicts	Çakışmaları çöz

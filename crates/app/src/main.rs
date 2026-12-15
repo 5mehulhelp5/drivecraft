@@ -369,6 +369,8 @@ struct App {
     /// The account that waits for a second click on "Sign out".
     /// The sign-out dialog, while it is open.
     sign_out: Option<SignOut>,
+    /// The account whose conflict window is open (`Account::conflicts`).
+    conflicts_open: Option<String>,
     /// A provider that needs a value before the sign-in, and the value.
     add_field: Option<(String, String)>,
 
@@ -497,6 +499,7 @@ impl App {
             form_interval: 10,
             form_name: None,
             sign_out: None,
+            conflicts_open: None,
             add_field: None,
             show_request: None,
             gpu: None,
@@ -1492,6 +1495,59 @@ mod preview {
         app
     }
 
+    /// Files that changed on this computer and online. The versions are
+    /// real files in a temporary folder, because the window reads their
+    /// sizes and times.
+    fn demo_conflicts(open: bool) -> App {
+        use drivecraft_core::conflicts::{Conflict, ConflictCopy, Side};
+        let dir = std::env::temp_dir().join("drivecraft-demo-conflicts");
+        let _ = std::fs::remove_dir_all(&dir);
+        let day = std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_797_000_000);
+        for (path, size, minutes) in [
+            ("Documents/plan.docx", 48_200, 95),
+            ("Documents/plan.conflict1.docx", 47_900, 20),
+            ("budget.conflict1.xlsx", 12_400, 30),
+            ("budget.conflict2.xlsx", 12_900, 70),
+        ] {
+            let file = dir.join(path);
+            std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+            std::fs::write(&file, vec![0u8; size]).unwrap();
+            let f = std::fs::File::options().write(true).open(&file).unwrap();
+            f.set_modified(day + std::time::Duration::from_secs(minutes * 60))
+                .unwrap();
+        }
+        let copy = |path: &str, from| ConflictCopy {
+            path: path.into(),
+            from: Some(from),
+        };
+        let mut app = demo_synced(Page::Overview);
+        if let Some(s) = &mut app.settings {
+            for a in s.accounts.iter_mut().filter(|a| a.id == "onedrive") {
+                a.local_dir = dir.clone();
+                a.conflicts = vec![
+                    Conflict {
+                        path: "Documents/plan.docx".into(),
+                        copies: vec![copy("Documents/plan.conflict1.docx", Side::Here)],
+                    },
+                    // Without modification times (MEGA), both versions
+                    // have a conflict name.
+                    Conflict {
+                        path: "budget.xlsx".into(),
+                        copies: vec![
+                            copy("budget.conflict1.xlsx", Side::Here),
+                            copy("budget.conflict2.xlsx", Side::Online),
+                        ],
+                    },
+                ];
+            }
+        }
+        app.new_folders.clear();
+        if open {
+            app.conflicts_open = Some("onedrive".into());
+        }
+        app
+    }
+
     fn demo_synced(page: Page) -> App {
         let mut app = demo_app(page);
         if let Some(s) = &mut app.settings {
@@ -1728,6 +1784,8 @@ mod preview {
             shoot("overview-sync-waiting", waiting, dark);
             shoot("account-folders", demo_app(personal()), dark);
             shoot("overview-on-demand", demo_on_demand(Page::Overview), dark);
+            shoot("overview-conflicts", demo_conflicts(false), dark);
+            shoot("overview-conflict-window", demo_conflicts(true), dark);
             shoot(
                 "account-folders-on-demand",
                 demo_on_demand(personal()),
@@ -1975,6 +2033,8 @@ mod preview {
                     hidden: Vec::new(),
                 });
                 shoot("account-sign-out", confirm, width);
+                shoot("overview-conflicts", demo_conflicts(false), width);
+                shoot("overview-conflict-window", demo_conflicts(true), width);
                 shoot("settings", demo_app(Page::Settings), width);
                 let mut busy = demo_app(Page::Activity);
                 busy.syncing = Some(Syncing {

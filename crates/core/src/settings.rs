@@ -130,6 +130,11 @@ pub struct Account {
     /// and bisync would delete the local copies or upload them to the wrong
     /// account. Empty for the other providers.
     pub remote_user: String,
+    /// The files that changed on this computer and online, whose versions
+    /// all stay until the user chooses one (`Command::ResolveConflict`).
+    /// `prune_conflicts` removes a conflict when fewer than two versions
+    /// are on this computer.
+    pub conflicts: Vec<crate::conflicts::Conflict>,
 }
 
 impl Default for Account {
@@ -156,6 +161,7 @@ impl Default for Account {
             unreadable: BTreeSet::new(),
             needs_sign_in: false,
             remote_user: String::new(),
+            conflicts: Vec::new(),
         }
     }
 }
@@ -954,6 +960,43 @@ impl Account {
         self.local_only.len() != before
     }
 
+    /// Records the conflicts of a sync. A conflict of a file that is known
+    /// already adds its new copies to it. Returns true when something
+    /// changed.
+    pub fn add_conflicts<'a>(
+        &mut self,
+        found: impl IntoIterator<Item = &'a crate::conflicts::Conflict>,
+    ) -> bool {
+        let mut changed = false;
+        for c in found {
+            match self
+                .conflicts
+                .iter_mut()
+                .find(|known| nfc(&known.path) == nfc(&c.path))
+            {
+                Some(known) => changed |= known.merge(c),
+                None => {
+                    self.conflicts.push(c.clone());
+                    changed = true;
+                }
+            }
+        }
+        changed
+    }
+
+    /// Removes the conflicts that need no choice any more: fewer than two
+    /// versions are on this computer (the user deleted or renamed one), or
+    /// the file does not sync any more. Returns true when one was removed.
+    /// Do not call it while the account syncs: bisync renames the versions.
+    pub fn prune_conflicts(&mut self) -> bool {
+        let before = self.conflicts.len();
+        let dir = self.local_dir.clone();
+        let mut conflicts = std::mem::take(&mut self.conflicts);
+        conflicts.retain(|c| self.is_synced_path(&c.path) && c.versions(&dir).len() >= 2);
+        self.conflicts = conflicts;
+        self.conflicts.len() != before
+    }
+
     /// True for a local file path (relative, "/" separators) that syncs:
     /// a file in the root, or a file in a synced or Online only folder. A
     /// placeholder does not sync.
@@ -1046,12 +1089,12 @@ fn rename_one_account_files(dir: &Path, id: &str) {
     }
 }
 
-pub(crate) fn nfc(s: &str) -> String {
+pub fn nfc(s: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
     s.nfc().collect()
 }
 
-pub(crate) fn nfd(s: &str) -> String {
+pub fn nfd(s: &str) -> String {
     use unicode_normalization::UnicodeNormalization;
     s.nfd().collect()
 }

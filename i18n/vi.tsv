@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" là một thư mục. Để tải xuống tất cả tệp của nó, hãy đặt nó thành Bật trong DriveCraft.
 	Keep only online	Chỉ giữ trực tuyến
 	Keep the files of {name} only online	Chỉ giữ trực tuyến các tệp của {name}
+	A file with the original name is on this computer. Move it, then try again.	Có một tệp mang tên gốc trên máy tính này. Hãy di chuyển tệp đó, rồi thử lại.
+	Cannot keep the version of "{file}": {error}	Không thể giữ phiên bản của "{file}": {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft giữ tất cả các phiên bản của "{file}".
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft giữ một phiên bản của "{file}". Các phiên bản khác nằm trong Thùng rác. Lần đồng bộ tiếp theo gửi thay đổi lên trực tuyến.
+	This version is not on this computer any more.	Phiên bản này không còn trên máy tính này.
+	Choose the version to keep	Chọn phiên bản để giữ
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Các tệp này đã thay đổi trên máy tính này và trong {provider} giữa hai lần đồng bộ. DriveCraft chuyển các phiên bản khác vào Thùng rác, và lần đồng bộ tiếp theo xóa chúng trực tuyến.
+	Close	Đóng
+	Keep all	Giữ tất cả
+	All versions stay, each with its own name.	Tất cả các phiên bản được giữ lại, mỗi bản có tên riêng.
+	From this computer	Từ máy tính này
+	From {provider}	Từ {provider}
+	Version	Phiên bản
+	Changed {time}	Đã thay đổi {time}
+	Keep this version	Giữ phiên bản này
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} xung đột trong {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Các tệp này đã thay đổi trên máy tính này và trực tuyến. DriveCraft giữ tất cả các phiên bản cho đến khi bạn chọn một bản.
+	Resolve conflicts	Giải quyết xung đột

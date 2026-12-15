@@ -196,6 +196,17 @@ fn overview(app: &mut App, ui: &mut Ui) {
                 deletes_card(app, ui, a);
                 ui.add_space(14.0);
             }
+            if !a.conflicts.is_empty() {
+                conflicts_card(app, ui, a);
+                ui.add_space(14.0);
+            }
+        }
+        if let Some(a) = app
+            .conflicts_open
+            .as_ref()
+            .and_then(|id| accounts.iter().find(|a| &a.id == id))
+        {
+            conflicts_dialog(app, ui, a);
         }
 
         accounts_card(app, ui, &accounts);
@@ -745,6 +756,304 @@ fn deletes_card(app: &mut App, ui: &mut Ui, account: &Account) {
             delete,
         });
     }
+}
+
+/// The files that changed on this computer and online
+/// (`Account::conflicts`): a problem that the user fixes. DriveCraft kept
+/// all versions; the user chooses one in the conflict window.
+fn conflicts_card(app: &mut App, ui: &mut Ui, account: &Account) {
+    let tk = Tokens::of(ui);
+    let n = account.conflicts.len();
+    let mut open = false;
+    Frame::new()
+        .fill(tk.card)
+        .stroke(Stroke::new(1.0, tk.warning))
+        .corner_radius(CornerRadius::same(RADIUS_LG))
+        .inner_margin(Margin::same(18))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal_top(|ui| {
+                widgets::icon_circle(ui, icons::TRIANGLE_ALERT, 40.0, tk.warning, tk.warning_soft);
+                ui.add_space(6.0);
+                ui.vertical(|ui| {
+                    widgets::text_and_actions(
+                        ui,
+                        Align::Center,
+                        |ui| {
+                            ui.spacing_mut().item_spacing.y = 4.0;
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(tnf(
+                                        n,
+                                        "{n} conflict in {name}",
+                                        "{n} conflicts in {name}",
+                                        &[("name", &account.name)],
+                                    ))
+                                    .font(semibold(15.0))
+                                    .color(tk.text),
+                                )
+                                .wrap(),
+                            );
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(t(
+                                        "These files changed on this computer and online. \
+                                         DriveCraft kept all versions until you choose one.",
+                                    ))
+                                    .font(regular(12.5))
+                                    .color(tk.text_dim),
+                                )
+                                .wrap(),
+                            );
+                        },
+                        |ui, ()| {
+                            if primary(ui, true, t("Resolve conflicts")).clicked() {
+                                open = true;
+                            }
+                        },
+                    );
+                    ui.add_space(6.0);
+                    for c in account.conflicts.iter().take(3) {
+                        let (folder, name) = match c.path.rsplit_once('/') {
+                            Some((folder, name)) => (Some(folder), name),
+                            None => (None, c.path.as_str()),
+                        };
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new(icons::COPY)
+                                    .font(icon_font(14.0))
+                                    .color(tk.warning),
+                            );
+                            ui.label(RichText::new(name).font(medium(13.0)).color(tk.text));
+                            if let Some(folder) = folder {
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(folder)
+                                            .font(regular(12.5))
+                                            .color(tk.text_faint),
+                                    )
+                                    .truncate(),
+                                );
+                            }
+                        });
+                    }
+                    if n > 3 {
+                        ui.label(
+                            RichText::new(tn(n - 3, "and {n} more", "and {n} more"))
+                                .font(regular(12.5))
+                                .color(tk.text_dim),
+                        );
+                    }
+                });
+            });
+        });
+    if open {
+        app.conflicts_open = Some(account.id.clone());
+    }
+}
+
+/// The answer to one conflict in the conflict window.
+enum ConflictAnswer {
+    Open(PathBuf),
+    Keep { path: String, keep: Option<String> },
+}
+
+/// The conflict window: each file that changed on this computer and
+/// online, with its versions. The user keeps one version, or all of them.
+fn conflicts_dialog(app: &mut App, ui: &mut Ui, account: &Account) {
+    let tk = Tokens::of(ui);
+    let provider = provider_label(&account.provider);
+    let busy = app
+        .syncing
+        .as_ref()
+        .is_some_and(|s| s.account == account.id);
+    let mut answer = None;
+    let mut close = false;
+    let frame = Frame::new()
+        .fill(tk.card)
+        .stroke(Stroke::new(1.0, tk.card_border))
+        .corner_radius(CornerRadius::same(RADIUS_LG))
+        .inner_margin(Margin::same(24));
+    let modal = egui::Modal::new(Id::unique("conflicts"))
+        .frame(frame)
+        .show(ui.ctx(), |ui| {
+            ui.set_width(620.0);
+            ui.spacing_mut().item_spacing.y = 8.0;
+            ui.label(
+                RichText::new(t("Choose the version to keep"))
+                    .font(semibold(18.0))
+                    .color(tk.text),
+            );
+            ui.label(
+                RichText::new(tf(
+                    "These files changed on this computer and in {provider} between two \
+                     syncs. DriveCraft moves the other versions to the Trash, and the next \
+                     sync deletes them online.",
+                    &[("provider", provider)],
+                ))
+                .font(regular(13.0))
+                .color(tk.text_dim),
+            );
+            ui.add_space(4.0);
+            let max = (ui.ctx().content_rect().height() - 260.0).max(160.0);
+            ScrollArea::vertical()
+                .max_height(max)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    for (i, c) in account.conflicts.iter().enumerate() {
+                        if i > 0 {
+                            widgets::separator(ui);
+                        }
+                        conflict_entry(ui, tk, account, c, provider, busy, &mut answer);
+                    }
+                });
+            if busy {
+                ui.label(
+                    RichText::new(t(
+                        "This account syncs now. Wait until the sync is complete.",
+                    ))
+                    .font(regular(12.5))
+                    .color(tk.text_dim),
+                );
+            }
+            ui.add_space(6.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if secondary(ui, true, t("Close")).clicked() {
+                    close = true;
+                }
+            });
+        });
+    match answer {
+        Some(ConflictAnswer::Open(path)) => crate::open_in_file_manager(&path),
+        Some(ConflictAnswer::Keep { path, keep }) => {
+            app.engine.send(Command::ResolveConflict {
+                account: account.id.clone(),
+                path,
+                keep,
+            });
+            // The window closes with the last conflict.
+            if account.conflicts.len() == 1 {
+                app.conflicts_open = None;
+            }
+        }
+        None => {}
+    }
+    if close || modal.should_close() {
+        app.conflicts_open = None;
+    }
+}
+
+/// One file in the conflict window: its name, its folder, and a row for
+/// each version that is on this computer.
+fn conflict_entry(
+    ui: &mut Ui,
+    tk: &Tokens,
+    account: &Account,
+    c: &drivecraft_core::conflicts::Conflict,
+    provider: &str,
+    busy: bool,
+    answer: &mut Option<ConflictAnswer>,
+) {
+    use drivecraft_core::conflicts::Side;
+    let (folder, name) = match c.path.rsplit_once('/') {
+        Some((folder, name)) => (Some(folder), name),
+        None => (None, c.path.as_str()),
+    };
+    ui.add_space(4.0);
+    widgets::text_and_actions(
+        ui,
+        Align::Center,
+        |ui| {
+            ui.add(
+                egui::Label::new(RichText::new(name).font(semibold(14.0)).color(tk.text))
+                    .truncate(),
+            );
+            if let Some(folder) = folder {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(folder)
+                            .font(regular(12.0))
+                            .color(tk.text_faint),
+                    )
+                    .truncate(),
+                );
+            }
+        },
+        |ui, ()| {
+            if secondary(ui, !busy, t("Keep all"))
+                .on_hover_text(t("All versions stay, each with its own name."))
+                .clicked()
+            {
+                *answer = Some(ConflictAnswer::Keep {
+                    path: c.path.clone(),
+                    keep: None,
+                });
+            }
+        },
+    );
+    for v in c.versions(&account.local_dir) {
+        let file = v.path.rsplit('/').next().unwrap_or(&v.path).to_string();
+        let from = match v.from {
+            Some(Side::Here) => t("From this computer").to_string(),
+            Some(Side::Online) => tf("From {provider}", &[("provider", provider)]),
+            None => t("Version").to_string(),
+        };
+        let mut details = vec![i18n::bytes(v.size)];
+        if let Some(time) = v.modified.and_then(local_time) {
+            details.insert(0, tf("Changed {time}", &[("time", &time)]));
+        }
+        Frame::new()
+            .fill(tk.field)
+            .corner_radius(CornerRadius::same(RADIUS))
+            .inner_margin(Margin::symmetric(12, 8))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                widgets::text_and_actions(
+                    ui,
+                    Align::Center,
+                    |ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(&from).font(medium(13.0)).color(tk.text),
+                            )
+                            .truncate(),
+                        );
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(format!("{file} · {}", details.join(" · ")))
+                                    .font(regular(12.0))
+                                    .color(tk.text_dim),
+                            )
+                            .truncate(),
+                        );
+                    },
+                    |ui, ()| {
+                        if primary(ui, !busy, t("Keep this version")).clicked() {
+                            *answer = Some(ConflictAnswer::Keep {
+                                path: c.path.clone(),
+                                keep: Some(v.path.clone()),
+                            });
+                        }
+                        if secondary(ui, true, t("Open")).clicked() {
+                            *answer = Some(ConflictAnswer::Open(account.local_dir.join(&v.path)));
+                        }
+                    },
+                );
+            });
+    }
+    ui.add_space(4.0);
+}
+
+/// A modification time in the time zone of this computer, for example
+/// "2026-12-15 14:02".
+fn local_time(time: std::time::SystemTime) -> Option<String> {
+    let ts = jiff::Timestamp::try_from(time).ok()?;
+    Some(
+        ts.to_zoned_datetime(jiff::tz::TimeZone::system())
+            .strftime("%Y-%m-%d %H:%M")
+            .to_string(),
+    )
 }
 
 /// A path for the UI, with "~" for the home folder.

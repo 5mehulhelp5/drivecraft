@@ -8,13 +8,15 @@
 //! - changes from OneDrive: the lists before and after this sync
 //!   (downloaded, or deleted on this computer).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use anyhow::Result;
 use serde::{Deserialize, Serialize};
+
+use crate::conflicts::{Conflict, ConflictCopy, Side};
 
 /// Size, modification seconds, and nanoseconds of one file.
 type Stamp = (u64, i64, u32);
@@ -199,19 +201,46 @@ pub fn conflict_original(path: &str) -> Option<String> {
 }
 
 /// Marks the conflict copies in `changes` as `ChangeKind::Conflict`, and
-/// adds their original paths (NFC) to `originals`. A delete of such an
-/// original is not a real delete: when neither side was newer, bisync
-/// renamed both versions. Those deletes go away.
-pub fn mark_conflicts(changes: &mut Vec<FileChange>, originals: &mut HashSet<String>) {
+/// records them in `found`, by the NFC form of their original path. A
+/// delete of such an original is not a real delete: when neither side was
+/// newer, bisync renamed both versions. Those deletes go away.
+///
+/// With `live`, the changes are copies that rclone reported
+/// (`core/transferred`), so their direction gives the side of each version:
+/// bisync uploads the copy that it renamed on this computer and downloads
+/// the copy that it renamed online. The file lists cannot tell it: a local
+/// rename looks like a download there.
+pub fn mark_conflicts(
+    changes: &mut Vec<FileChange>,
+    found: &mut BTreeMap<String, Conflict>,
+    live: bool,
+) {
     for c in changes.iter_mut() {
         if let Some(original) = conflict_original(&c.path) {
+            let from = match c.kind {
+                ChangeKind::Uploaded if live => Some(Side::Here),
+                ChangeKind::Downloaded if live => Some(Side::Online),
+                _ => None,
+            };
             c.kind = ChangeKind::Conflict;
-            originals.insert(crate::settings::nfc(&original));
+            let conflict = found
+                .entry(crate::settings::nfc(&original))
+                .or_insert_with(|| Conflict {
+                    path: original,
+                    copies: Vec::new(),
+                });
+            conflict.merge(&Conflict {
+                path: conflict.path.clone(),
+                copies: vec![ConflictCopy {
+                    path: c.path.clone(),
+                    from,
+                }],
+            });
         }
     }
     changes.retain(|c| {
         !(matches!(c.kind, ChangeKind::DeletedHere | ChangeKind::DeletedOnline)
-            && originals.contains(&crate::settings::nfc(&c.path)))
+            && found.contains_key(&crate::settings::nfc(&c.path)))
     });
 }
 
@@ -249,13 +278,13 @@ mod tests {
             kind,
             path: path.into(),
         };
-        let mut originals = HashSet::new();
+        let mut found = BTreeMap::new();
         // Live: the winner downloads, the copy of the other version uploads.
         let mut live = vec![
             c(ChangeKind::Downloaded, "Docs/report.docx"),
             c(ChangeKind::Uploaded, "Docs/report.conflict1.docx"),
         ];
-        mark_conflicts(&mut live, &mut originals);
+        mark_conflicts(&mut live, &mut found, true);
         assert_eq!(
             live,
             vec![
@@ -269,13 +298,28 @@ mod tests {
             c(ChangeKind::DeletedHere, "Docs/other.txt"),
             c(ChangeKind::Downloaded, "Docs/report.conflict2.docx"),
         ];
-        mark_conflicts(&mut listed, &mut originals);
+        mark_conflicts(&mut listed, &mut found, false);
         assert_eq!(
             listed,
             vec![
                 c(ChangeKind::DeletedHere, "Docs/other.txt"),
                 c(ChangeKind::Conflict, "Docs/report.conflict2.docx"),
             ]
+        );
+        // One conflict with both copies. Only the live copy has a side.
+        let copy = |path: &str, from| ConflictCopy {
+            path: path.into(),
+            from,
+        };
+        assert_eq!(
+            found.into_values().collect::<Vec<_>>(),
+            vec![Conflict {
+                path: "Docs/report.docx".into(),
+                copies: vec![
+                    copy("Docs/report.conflict1.docx", Some(Side::Here)),
+                    copy("Docs/report.conflict2.docx", None),
+                ],
+            }]
         );
     }
 

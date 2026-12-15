@@ -437,3 +437,21 @@ unit	{n} TB	{n} TB
 	"{folder}" is a folder. To download all its files, set it to On in DriveCraft.	"{folder}" è una cartella. Per scaricare tutti i suoi file, impostala su Attivato in DriveCraft.
 	Keep only online	Mantieni solo online
 	Keep the files of {name} only online	Mantieni i file di {name} solo online
+	A file with the original name is on this computer. Move it, then try again.	Sul computer c'è un file con il nome originale. Spostalo, poi riprova.
+	Cannot keep the version of "{file}": {error}	Impossibile mantenere la versione di "{file}": {error}
+	DriveCraft keeps all versions of "{file}".	DriveCraft mantiene tutte le versioni di "{file}".
+	DriveCraft keeps one version of "{file}". The other versions are in the Trash. The next sync sends the change online.	DriveCraft mantiene una versione di "{file}". Le altre versioni sono nel Cestino. La prossima sincronizzazione invia la modifica online.
+	This version is not on this computer any more.	Questa versione non è più su questo computer.
+	Choose the version to keep	Scegli la versione da mantenere
+	These files changed on this computer and in {provider} between two syncs. DriveCraft moves the other versions to the Trash, and the next sync deletes them online.	Questi file sono stati modificati su questo computer e in {provider} tra due sincronizzazioni. DriveCraft sposta le altre versioni nel Cestino, e la prossima sincronizzazione le elimina online.
+	Close	Chiudi
+	Keep all	Mantieni tutte
+	All versions stay, each with its own name.	Tutte le versioni restano, ognuna con il proprio nome.
+	From this computer	Da questo computer
+	From {provider}	Da {provider}
+	Version	Versione
+	Changed {time}	Modificato il {time}
+	Keep this version	Mantieni questa versione
+@plural	{n} conflict in {name}|{n} conflicts in {name}	{n} conflitto in {name}|{n} conflitti in {name}
+	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Questi file sono stati modificati su questo computer e online. DriveCraft mantiene tutte le versioni finché non ne scegli una.
+	Resolve conflicts	Risolvi i conflitti
