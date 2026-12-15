@@ -284,10 +284,13 @@ impl OnDemand {
             }
             // Another real file at the path: the user has the file, not a
             // placeholder (for example a download that ended). The same ID
-            // is the placeholder without its suffix.
+            // on an empty file is the placeholder without its suffix. A file
+            // with content is never a placeholder, also with the same ID:
+            // Linux file systems give a new file the inode number of a file
+            // that was just deleted.
             if !open
                 && local_kind(local_dir, path) == Local::File
-                && file_id(local_dir, path) != Some(*id)
+                && (file_id(local_dir, path) != Some(*id) || has_content(&local_dir.join(path)))
             {
                 continue;
             }
@@ -639,6 +642,12 @@ pub fn has_real_files(local_dir: &Path, path: &str) -> bool {
     [nfc(path), nfd(path)]
         .iter()
         .any(|form| walk(&local_dir.join(form)))
+}
+
+/// True when the entry at `path` is not an empty file. An entry that
+/// DriveCraft cannot read counts as one with content.
+fn has_content(path: &Path) -> bool {
+    !fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && m.len() == 0)
 }
 
 /// The file system ID of the entry at `path`, without following a link.
@@ -1200,7 +1209,11 @@ mod tests {
 
     #[test]
     fn an_old_id_or_a_real_file_is_never_a_delete() {
-        let mut s = state(&["Photos"], &["Photos/a.jpg", "Photos/b.jpg"], &[]);
+        let mut s = state(
+            &["Photos"],
+            &["Photos/a.jpg", "Photos/b.jpg", "Photos/c.jpg"],
+            &[],
+        );
         let dir = folder_of("detect-old-id", &mut s);
         // a.jpg downloaded: its rule went, but its ID stayed.
         fs::remove_file(dir.join("Photos/a.jpg.drivecraft")).unwrap();
@@ -1209,6 +1222,18 @@ mod tests {
         // b.jpg downloaded while its rule is still there.
         fs::remove_file(dir.join("Photos/b.jpg.drivecraft")).unwrap();
         fs::write(dir.join("Photos/b.jpg"), b"downloaded").unwrap();
+        // c.jpg has the ID of its placeholder (on Linux, a new file can get
+        // the inode number of a deleted one), but it has content.
+        fs::rename(
+            dir.join("Photos/c.jpg.drivecraft"),
+            dir.join("Photos/c.jpg"),
+        )
+        .unwrap();
+        fs::write(dir.join("Photos/c.jpg"), b"downloaded").unwrap();
+        assert_eq!(
+            file_id(&dir, "Photos/c.jpg"),
+            s.ids.get("Photos/c.jpg").copied()
+        );
         assert!(s.detect(&dir, &roots(&["Photos"])).is_empty());
     }
 
