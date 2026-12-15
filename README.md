@@ -354,11 +354,11 @@ DriveCraft keeps both versions. The newer version keeps the name. The other vers
 ### Does DriveCraft have placeholder files, like Files On-Demand?
 
 Yes. Make a folder **On demand**, and DriveCraft shows a placeholder for each file. A file downloads when you open its placeholder. See [Files on demand](#files-on-demand).
-The placeholders have the suffix `.drivecraft`, so programs other than the file manager see that name. Placeholders with the real name of the file need the integration with Finder and Explorer of phase 3 of the [plan](#plan).
+The placeholders have the suffix `.drivecraft`, so programs other than the file manager see that name. Placeholders with the real name of the file are not planned: see the [plan](#plan).
 
 ### How fast does a change sync?
 
-DriveCraft syncs each account every 10 minutes by default. To sync immediately, click **Sync now**. The button at the top of Overview syncs all accounts; the button in the row of an account syncs only that account. A sync when a local file changes is in phase 2 of the [plan](#plan).
+DriveCraft syncs each account every 10 minutes by default. To sync immediately, click **Sync now**. The button at the top of Overview syncs all accounts; the button in the row of an account syncs only that account. A sync each time a local file changes is not planned: see the [plan](#plan).
 
 ### Can DriveCraft see my files or my password?
 
@@ -592,9 +592,24 @@ The links open the project that is selected at the top of the Google Cloud page.
 
 ## Plan
 
-- Phase 1 (this version): one or more accounts of OneDrive, Google Drive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP, S3, and pixeldrain; one local folder for each account with selective sync; sync at an interval.
-- Phase 2: tray icon, immediate sync when a local file changes, notifications, a conflict window.
-- Phase 3: integration with Finder and Explorer (status icons, placeholders with the real name of the file).
+Done:
+
+- One or more accounts of OneDrive, Google Drive, Dropbox, Box, pCloud, kDrive, HiDrive, Yandex Disk, iCloud Drive, MEGA, Nextcloud, SFTP, S3, and pixeldrain.
+- One local folder for each account, with three choices for each folder: **Off**, **On demand**, and **On**.
+- A sync at an interval, and **Sync now**.
+- A tray icon.
+- Files on demand, with items in the right-click menu of Finder and Explorer.
+
+Next:
+
+- A conflict window: when a file changed on this computer and online, you choose the version to keep.
+
+Not planned:
+
+- A sync each time a local file changes. Each sync reads the list of all files on the two sides, so a sync after each save is slow and makes many requests to the provider. Use a shorter interval or **Sync now**.
+- Notifications. The tray icon shows when a sync has a problem or when an account needs a new sign-in.
+- Placeholders with the real name of the file. They need a different engine on each system (File Provider on macOS, Cloud Files on Windows), and File Provider moves the folder to `~/Library/CloudStorage`.
+- Status icons in Finder and Explorer. They need an extension that always runs in Finder and in Explorer.
 
 ## Star history
 
