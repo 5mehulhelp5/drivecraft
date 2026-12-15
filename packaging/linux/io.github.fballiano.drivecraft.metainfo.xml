@@ -87,6 +87,17 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.24.0" date="2026-12-15">
+      <description>
+        <ul>
+          <li>New: files on demand. Each folder has three choices: Off, On demand, and On. A folder that is On demand shows a placeholder for each file, and a file downloads when you open its placeholder. "Keep only online" frees the space of files that are the same as online. The files in the root of an account can be on demand too.</li>
+          <li>Renames, moves, and deletes of placeholders happen online too. DriveCraft asks before it deletes many files, a folder, or files on a provider without an online trash.</li>
+          <li>Overview shows each download with its progress. On macOS, Finder shows the progress on the icon of the placeholder.</li>
+          <li>macOS and Windows: the right-click menu of the file manager has "Download" and "Keep only online".</li>
+          <li>The folder list has one control for each folder, in place of the switch.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.23.0" date="2026-12-08">
       <description>
         <ul>
