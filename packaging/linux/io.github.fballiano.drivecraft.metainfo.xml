@@ -87,6 +87,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.26.0" date="2026-12-17">
+      <description>
+        <ul>
+          <li>Linux with Wayland: closing the window removes it, and DriveCraft continues to sync in the tray, with no icon in the dock or the taskbar. A click on the tray icon opens the window again.</li>
+          <li>Linux with Wayland: after a start at login, DriveCraft opens no window. Before, the window started minimized.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.25.0" date="2026-12-15">
       <description>
         <ul>
