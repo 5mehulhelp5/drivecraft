@@ -87,6 +87,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.27.0" date="2026-12-17">
+      <description>
+        <ul>
+          <li>DriveCraft is available in Arabic. In Arabic, the interface runs from right to left: the sidebar is on the right, and each row starts at the right.</li>
+          <li>DriveCraft uses the text engine of the Craft apps. It shows Arabic letters and words in the correct order.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.26.0" date="2026-12-17">
       <description>
         <ul>
