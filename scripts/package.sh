@@ -5,7 +5,9 @@
 #   scripts/package.sh aarch64-apple-darwin macos-arm64 0.1.0
 #
 # The result goes to dist/:
-#   macOS:   DriveCraft-<version>-<name>.zip (DriveCraft.app)
+#   macOS:   DriveCraft-<version>-<name>.zip (DriveCraft.app), and
+#            DriveCraft-<version>-macos-<arch>.dmg (aarch64 or x86_64:
+#            the names that ArtCraft Launcher reads)
 #   Windows: DriveCraft-<version>-<name>.zip
 #   Linux:   DriveCraft-<version>-<name>.tar.gz (with share/ for the
 #            desktop file, the AppStream metadata, and the icons), and
@@ -232,6 +234,7 @@ EOF
     "${sign[@]}" "$app"
     codesign --verify --deep --strict "$app"
     ditto -c -k --norsrc --noextattr --keepParent "$app" "dist/$package.zip"
+    scripts/macos-dmg.sh "$app" "dist/DriveCraft-$version-macos-${target%%-*}.dmg"
     ;;
 *windows*)
     dir="$stage/DriveCraft"

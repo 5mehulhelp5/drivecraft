@@ -220,9 +220,13 @@ jobs:
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: |
+          read -r -a targets <<< "$TARGETS"
+          read -r -a names <<< "$NAMES"
           pids=()
-          for NAME in $NAMES; do
-            scripts/notarize.sh "target/package.noindex/$NAME/DriveCraft.app" dist/DriveCraft-*-"$NAME".zip &
+          for i in "${!targets[@]}"; do
+            NAME=${names[$i]}
+            scripts/notarize.sh "target/package.noindex/$NAME/DriveCraft.app" dist/DriveCraft-*-"$NAME".zip \
+              "$(ls dist/DriveCraft-*-macos-"${targets[$i]%%-*}".dmg)" &
             pids+=($!)
           done
           status=0
@@ -396,16 +400,51 @@ jobs:
           pattern: drivecraft-*
           path: dist
           merge-multiple: true
+      # ArtCraft Launcher (storytold/craft-launcher) reads only names in the
+      # form DriveCraft-<version>-<os>-<arch>[-portable].<ext>, and checks
+      # each download with SHA256SUMS.txt. The copies get these names; the
+      # other files keep theirs (the AppImage catalog refuses "linux" in a
+      # name, and Scoop and Homebrew use the zip files). Make them here, after
+      # windows-installer: its script takes every Windows zip file.
+      - name: Add the files for ArtCraft Launcher and SHA256SUMS.txt
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          cd dist
+          for arch in x64 arm64; do
+            cp "DriveCraft-$VERSION-windows-$arch.zip" "DriveCraft-$VERSION-windows-$arch-portable.zip"
+          done
+          for arch in x86_64 aarch64; do
+            cp "DriveCraft-$VERSION-$arch.AppImage" "DriveCraft-$VERSION-linux-$arch.AppImage"
+          done
+          for arch in x86_64 aarch64; do
+            test -f "DriveCraft-$VERSION-macos-$arch.dmg"
+          done
+          rm -f SHA256SUMS.txt
+          sha256sum -- * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         # The notes come from the <release> element of the metainfo file.
         # GitHub appends its generated notes (the "Full Changelog" link).
+        # The AppImage catalog (appimage.github.io, code/find-appimage.sh)
+        # takes the AppImage that was uploaded last when two differ only in
+        # "linux": so the AppImages without "linux" go up after the others.
         run: |
-          scripts/release-notes.sh "${TAG#v}" > notes.md
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          scripts/release-notes.sh "$VERSION" > notes.md
+          mkdir last
+          mv "dist/DriveCraft-$VERSION-x86_64.AppImage" "dist/DriveCraft-$VERSION-aarch64.AppImage" last/
           gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" \
-            --title "DriveCraft ${TAG#v}" --notes-file notes.md --generate-notes
+            --title "DriveCraft $VERSION" --notes-file notes.md --generate-notes
+          sleep 5
+          gh release upload "$TAG" last/* --repo "$GITHUB_REPOSITORY"
+          mv last/* dist/
 
       # The cask lives in fballiano/homebrew-tap. The secret TAP_DEPLOY_KEY is
       # a deploy key with write access to that repository only.

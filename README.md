@@ -89,8 +89,9 @@ brew update
 brew upgrade --cask drivecraft
 ```
 
-Or download the zip for your Mac (Apple silicon or Intel) from the
-[latest release](https://github.com/fballiano/drivecraft/releases/latest), and
+Or download the disk image (`.dmg`) or the zip for your Mac from the
+[latest release](https://github.com/fballiano/drivecraft/releases/latest):
+`aarch64` or `arm64` for Apple silicon, `x86_64` or `x64` for Intel. Then
 drag **DriveCraft** into **Applications**.
 
 DriveCraft is signed with an Apple Developer ID and notarized by Apple, so it
@@ -461,12 +462,13 @@ GitHub Actions builds DriveCraft for each push to `main` (`.github/workflows/bui
 
 | Platform | Package |
 |---|---|
-| macOS (Apple silicon, Intel) | `DriveCraft.app` in a zip file |
+| macOS (Apple silicon, Intel) | `DriveCraft.app` in a zip file and in a disk image (`.dmg`) |
 | Windows (x64, Arm) | a zip file with `DriveCraft.exe` and `rclone.exe` |
 | Linux (x64, Arm) | a `tar.gz` file with `drivecraft` and `rclone`, and an AppImage |
 
 The packages are in the artifacts of each workflow run.
 To make a release, push a tag such as `v0.1.0`. The workflow then publishes a release with all packages, and updates the Homebrew cask.
+The release also has `SHA256SUMS.txt`, and copies of some packages with the names that [ArtCraft Launcher](https://github.com/storytold/craft-launcher) reads: `windows-<arch>-portable.zip` and `linux-<arch>.AppImage`.
 
 The macOS app of a release has a Developer ID signature, and Apple notarizes it.
 The packages of a normal push have only an ad-hoc signature. On the first start, macOS refuses to open such an app. Open it from **System Settings > Privacy & Security** with **Open Anyway**.
