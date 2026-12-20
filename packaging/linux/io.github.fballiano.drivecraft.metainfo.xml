@@ -87,6 +87,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.27.1" date="2026-12-20">
+      <description>
+        <ul>
+          <li>Each release has a disk image (.dmg) for macOS, with the signed and notarized app.</li>
+          <li>Each release has a SHA256SUMS.txt file, and copies of the Windows zip files and the AppImages with the names that ArtCraft Launcher reads.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.0" date="2026-12-17">
       <description>
         <ul>
