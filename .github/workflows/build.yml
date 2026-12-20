@@ -512,6 +512,7 @@ jobs:
       # winget: a pull request to microsoft/winget-pkgs, from the fork of the
       # owner of the token.
       - name: Send the new version to winget
+        id: winget
         if: env.WINGET_TOKEN != ''
         uses: vedantmgoyal9/winget-releaser@v2
         with:
@@ -519,3 +520,29 @@ jobs:
           release-tag: ${{ github.ref_name }}
           installers-regex: '-setup\.exe$'
           token: ${{ secrets.WINGET_TOKEN }}
+
+      # Each winget pull request holds one version, and the new one replaces
+      # the older ones that are still open: close them, with a link to the
+      # new one. A pull request of the same or a newer version stays open (a
+      # run again of an older tag).
+      - name: Close the older winget pull requests
+        if: env.WINGET_TOKEN != '' && steps.winget.outputs.pr-url != ''
+        env:
+          GH_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          NEW_PR: ${{ steps.winget.outputs.pr-url }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${TAG#v}"
+          prefix="New version: FabrizioBalliano.DriveCraft version "
+          gh pr list -R microsoft/winget-pkgs --author "@me" --state open \
+            --search "FabrizioBalliano.DriveCraft in:title" --limit 100 \
+            --json url,title --jq '.[] | "\(.url) \(.title)"' |
+          while read -r url title; do
+            case "$title" in "$prefix"*) ;; *) continue ;; esac
+            old="${title#"$prefix"}"
+            [ "$url" = "$NEW_PR" ] || [ "$old" = "$VERSION" ] && continue
+            newest=$(printf '%s\n%s\n' "$old" "$VERSION" | sort -V | tail -n 1)
+            [ "$newest" = "$VERSION" ] || continue
+            echo "Close $url (version $old)"
+            gh pr close "$url" --comment "Superseded by $NEW_PR (version $VERSION)."
+          done
