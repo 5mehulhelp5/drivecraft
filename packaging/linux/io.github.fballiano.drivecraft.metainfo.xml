@@ -87,6 +87,15 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.29.0" date="2026-12-20">
+      <description>
+        <ul>
+          <li>On Windows, DriveCraft starts also on a computer without the Visual C++ Redistributable.</li>
+          <li>"Craft" in the app name is lilac, as in the other Craft apps.</li>
+          <li>With Scoop, an update keeps the start at login and the right-click items.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.28.0" date="2026-12-20">
       <description>
         <ul>
