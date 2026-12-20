@@ -476,8 +476,13 @@ jobs:
 
             url "https://github.com/fballiano/drivecraft/releases/download/v#{version}/DriveCraft-#{version}-macos-#{arch}.zip"
             name "DriveCraft"
-            desc "Open source replacement for the OneDrive, Dropbox, and Box apps"
+            desc "Sync client for OneDrive, Dropbox, Box and other cloud storage services"
             homepage "https://drivecraft.fabrizioballiano.com/"
+
+            livecheck do
+              url :url
+              strategy :github_latest
+            end
 
             depends_on :macos
 
@@ -493,6 +498,7 @@ jobs:
             zap trash: [
               "~/Library/Application Support/drivecraft",
               "~/Library/Application Support/io.github.fballiano.drivecraft",
+              "~/Library/Preferences/io.github.fballiano.drivecraft.plist",
             ]
           end
           EOF
