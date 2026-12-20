@@ -1,15 +1,9 @@
 name: Build
 
 # Each push builds and tests DriveCraft for macOS, Windows, and Linux.
-# A tag `v*` also publishes a release with all packages, and points the cask
-# Casks/drivecraft.rb in fballiano/homebrew-tap at it:
-#
-#   brew tap fballiano/tap
-#   brew trust --tap fballiano/tap
-#   brew install --cask drivecraft
-#
-# The tap needs the secret TAP_DEPLOY_KEY: a deploy key with write access to
-# fballiano/homebrew-tap only.
+# A tag `v*` also publishes a release with all packages. The cask in official
+# Homebrew (Casks/d/drivecraft.rb in Homebrew/homebrew-cask) follows the
+# release by itself: the Homebrew autobump bot reads its livecheck.
 #
 # A release also updates these channels. Each step runs only when its secret
 # is set:
@@ -445,77 +439,6 @@ jobs:
           sleep 5
           gh release upload "$TAG" last/* --repo "$GITHUB_REPOSITORY"
           mv last/* dist/
-
-      # The cask lives in fballiano/homebrew-tap. The secret TAP_DEPLOY_KEY is
-      # a deploy key with write access to that repository only.
-      - name: Check out the Homebrew tap
-        uses: actions/checkout@v7
-        with:
-          repository: fballiano/homebrew-tap
-          ssh-key: ${{ secrets.TAP_DEPLOY_KEY }}
-          path: homebrew-tap
-
-      # The workflow writes the whole cask, so the first release creates it.
-      - name: Point the cask at the release
-        working-directory: homebrew-tap
-        env:
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          VERSION="${TAG#v}"
-          ARM_SHA=$(sha256sum "../dist/DriveCraft-$VERSION-macos-arm64.zip" | cut -d' ' -f1)
-          INTEL_SHA=$(sha256sum "../dist/DriveCraft-$VERSION-macos-x64.zip" | cut -d' ' -f1)
-          cat > Casks/drivecraft.rb <<EOF
-          # The release workflow of fballiano/drivecraft writes this file.
-          cask "drivecraft" do
-            arch arm: "arm64", intel: "x64"
-
-            version "$VERSION"
-            sha256 arm:   "$ARM_SHA",
-                   intel: "$INTEL_SHA"
-
-            url "https://github.com/fballiano/drivecraft/releases/download/v#{version}/DriveCraft-#{version}-macos-#{arch}.zip"
-            name "DriveCraft"
-            desc "Sync client for OneDrive, Dropbox, Box and other cloud storage services"
-            homepage "https://drivecraft.fabrizioballiano.com/"
-
-            livecheck do
-              url :url
-              strategy :github_latest
-            end
-
-            depends_on :macos
-
-            app "DriveCraft.app"
-
-            # The start at login (autostart.rs): launchctl also deletes its
-            # plist. DriveCraft runs in the menu bar, so quit it first.
-            uninstall launchctl: "io.github.fballiano.drivecraft",
-                      quit:      "io.github.fballiano.drivecraft"
-
-            # Only the settings and the window state. The synced files in
-            # ~/DriveCraft stay.
-            zap trash: [
-              "~/Library/Application Support/drivecraft",
-              "~/Library/Application Support/io.github.fballiano.drivecraft",
-              "~/Library/Preferences/io.github.fballiano.drivecraft.plist",
-            ]
-          end
-          EOF
-          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
-            echo "The tap already holds version $VERSION."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Casks/drivecraft.rb
-          git commit -m "Point drivecraft at $VERSION"
-          # Another application can push to the tap at the same time.
-          for _ in 1 2 3; do
-            if git push origin HEAD:main; then exit 0; fi
-            git pull --rebase origin main
-          done
-          exit 1
 
       # The Scoop bucket fballiano/scoop-bucket. The secret SCOOP_DEPLOY_KEY is
       # a deploy key with write access to that repository only.

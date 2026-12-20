@@ -77,8 +77,6 @@ DriveCraft does not write a new sync engine. It puts a simple app on top of rclo
 DriveCraft needs macOS 11 or later.
 
 ```bash
-brew tap fballiano/tap
-brew trust --tap fballiano/tap
 brew install --cask drivecraft
 ```
 
@@ -88,6 +86,8 @@ To update:
 brew update
 brew upgrade --cask drivecraft
 ```
+
+Did you install DriveCraft from the tap `fballiano/tap`? Then `brew update` moves it to the cask in official Homebrew. You do not need to install it again.
 
 Or download the disk image (`.dmg`) or the zip for your Mac from the
 [latest release](https://github.com/fballiano/drivecraft/releases/latest):
@@ -469,7 +469,7 @@ GitHub Actions builds DriveCraft for each push to `main` (`.github/workflows/bui
 | Linux (x64, Arm) | a `tar.gz` file with `drivecraft` and `rclone`, and an AppImage |
 
 The packages are in the artifacts of each workflow run.
-To make a release, push a tag such as `v0.1.0`. The workflow then publishes a release with all packages, and updates the Homebrew cask.
+To make a release, push a tag such as `v0.1.0`. The workflow then publishes a release with all packages. The Homebrew autobump bot then updates the cask in official Homebrew.
 The release also has `SHA256SUMS.txt`, and copies of some packages with the names that [ArtCraft Launcher](https://github.com/storytold/craft-launcher) reads: `windows-<arch>-portable.zip` and `linux-<arch>.AppImage`.
 
 The macOS app of a release has a Developer ID signature, and Apple notarizes it.
