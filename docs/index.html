@@ -40,14 +40,14 @@
   :root {
     --chrome: #F6F6F8; --card: #FCFCFD; --border: #DEDEE4; --field: #F2F2F5;
     --text: #18181C; --dim: #60606A; --faint: #9696A0;
-    --accent: #6C5CE7; --accent-text: #5040C8; --accent-soft: rgba(108, 92, 231, .10);
+    --accent: #6C5CE7; --accent-text: #5040C8; --craft: #6C5CE7; --accent-soft: rgba(108, 92, 231, .10);
     --primary-bg: #141418; --primary-text: #FFFFFF;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --chrome: #141415; --card: #1A1A1C; --border: #28282C; --field: #232326;
       --text: #ECECF0; --dim: #96969E; --faint: #606068;
-      --accent: #8B7CF6; --accent-text: #D6D0FF; --accent-soft: rgba(139, 124, 246, .14);
+      --accent: #8B7CF6; --accent-text: #D6D0FF; --craft: #9D90FA; --accent-soft: rgba(139, 124, 246, .14);
       --primary-bg: #F6F6F8; --primary-text: #0C0C0E;
     }
   }
@@ -73,6 +73,7 @@
   .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 60px; }
   .topbar a { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
   .topbar .brand { color: var(--text); font-weight: 600; }
+  .craft { color: var(--craft); }
   .topbar .actions { display: flex; align-items: center; gap: 20px; }
   .topbar .github { color: var(--dim); font-weight: 500; }
   .topbar .github:hover { color: var(--text); }
@@ -144,7 +145,7 @@
 </svg>
 <nav class="topbar" id="topbar">
   <div class="wrap">
-    <a class="brand" href="#"><img src="icon.png" alt="" width="28" height="28">DriveCraft</a>
+    <a class="brand" href="#"><img src="icon.png" alt="" width="28" height="28">Drive<span class="craft">Craft</span></a>
     <div class="actions">
       <a class="github" href="https://github.com/fballiano/drivecraft" aria-label="DriveCraft on GitHub">
         <svg aria-hidden="true"><use href="#github"/></svg><span>GitHub</span>
@@ -159,7 +160,7 @@
 <header class="hero">
   <div class="wrap">
     <img class="icon" src="icon.png" alt="">
-    <h1>DriveCraft</h1>
+    <h1>Drive<span class="craft">Craft</span></h1>
     <p class="tagline">Replace the closed source apps of OneDrive, Google Drive, Dropbox, and more with one light, private, open source app.</p>
     <div class="buttons" id="hero-buttons">
       <a class="button primary" href="https://github.com/fballiano/drivecraft/releases/latest">

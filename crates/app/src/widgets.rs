@@ -49,6 +49,32 @@ pub fn mixed(text: &str, font: egui::FontId, color: Color32) -> LayoutJob {
     job
 }
 
+/// The app name in `text` with "Craft" in the `craft` color, like the
+/// other Craft apps. The rest of `text` (a translated sentence around the
+/// name) keeps `color`. One `LayoutJob`, so the bidi order stays correct.
+pub fn wordmark(text: &str, font: egui::FontId, color: Color32, craft: Color32) -> LayoutJob {
+    const NAME: &str = "DriveCraft";
+    const PLAIN: usize = "Drive".len();
+    let mut job = LayoutJob::default();
+    let format = |color| TextFormat {
+        font_id: font.clone(),
+        color,
+        ..Default::default()
+    };
+    let mut rest = text;
+    while let Some(at) = rest.find(NAME) {
+        let craft_start = at + PLAIN;
+        let craft_end = at + NAME.len();
+        job.append(&rest[..craft_start], 0.0, format(color));
+        job.append(&rest[craft_start..craft_end], 0.0, format(craft));
+        rest = &rest[craft_end..];
+    }
+    if !rest.is_empty() {
+        job.append(rest, 0.0, format(color));
+    }
+    job
+}
+
 pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {
     let t = Tokens::of(ui);
     Frame::new()
@@ -760,4 +786,45 @@ pub fn separator(ui: &mut Ui) {
     ui.painter()
         .rect_filled(rect, CornerRadius::ZERO, t.separator);
     ui.add_space(6.0);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parts(text: &str) -> Vec<(String, Color32)> {
+        let job = wordmark(text, regular(12.0), Color32::WHITE, Color32::RED);
+        job.sections
+            .iter()
+            .map(|s| {
+                (
+                    job.text[s.byte_range.start.0..s.byte_range.end.0].to_owned(),
+                    s.format.color,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn wordmark_colors_only_craft() {
+        let (w, r) = (Color32::WHITE, Color32::RED);
+        assert_eq!(
+            parts("DriveCraft"),
+            [("Drive".into(), w), ("Craft".into(), r)]
+        );
+        // A translated sentence and a suffix after the name (Finnish).
+        assert_eq!(
+            parts("Tervetuloa DriveCraftiin"),
+            [
+                ("Tervetuloa Drive".into(), w),
+                ("Craft".into(), r),
+                ("iin".into(), w)
+            ]
+        );
+        assert_eq!(
+            parts("مرحباً بك في DriveCraft"),
+            [("مرحباً بك في Drive".into(), w), ("Craft".into(), r)]
+        );
+        assert_eq!(parts("Craft"), [("Craft".into(), w)]);
+    }
 }

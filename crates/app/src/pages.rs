@@ -67,11 +67,12 @@ fn sidebar(app: &mut App, ui: &mut Ui) {
         let icon = app.app_icon(ui.ctx());
         ui.add(egui::Image::new(&icon).fit_to_exact_size(vec2(30.0, 30.0)));
         ui.add_space(2.0);
-        ui.label(
-            RichText::new("DriveCraft")
-                .font(semibold(16.0))
-                .color(tk.text),
-        );
+        ui.label(widgets::wordmark(
+            "DriveCraft",
+            semibold(16.0),
+            tk.text,
+            tk.craft,
+        ));
     });
     ui.add_space(22.0);
     ui.spacing_mut().item_spacing.y = 2.0;
@@ -2387,11 +2388,12 @@ pub fn welcome(app: &mut App, ui: &mut Ui) {
                 let icon = app.app_icon(ui.ctx());
                 ui.add(egui::Image::new(&icon).fit_to_exact_size(vec2(88.0, 88.0)));
                 ui.add_space(18.0);
-                ui.label(
-                    RichText::new(t("Welcome to DriveCraft"))
-                        .font(semibold(26.0))
-                        .color(tk.text),
-                );
+                ui.label(widgets::wordmark(
+                    t("Welcome to DriveCraft"),
+                    semibold(26.0),
+                    tk.text,
+                    tk.craft,
+                ));
                 ui.add_space(4.0);
                 ui.label(
                     RichText::new(t(
