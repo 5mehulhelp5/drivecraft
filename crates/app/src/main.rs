@@ -76,7 +76,12 @@ fn main() -> eframe::Result {
         eprintln!("Cannot register the file type of the placeholders: {e}");
     }
 
+    // macOS icons keep the margin of the icon grid; on Windows and Linux the
+    // tile fills the icon, as in the Crafting Apps.
+    #[cfg(target_os = "macos")]
     let icon = art::render(art::APP_ICON, 256);
+    #[cfg(not(target_os = "macos"))]
+    let icon = art::render(&art::app_icon_tile(), 256);
     let icon = Arc::new(egui::IconData {
         rgba: icon.pixels,
         width: icon.size,

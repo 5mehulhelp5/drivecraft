@@ -168,6 +168,7 @@ Download a package for your computer (x64 or Arm) from the
 - The sidebar has three pages for all accounts: **Overview**, **Activity**, and **Settings**. Under them, **Accounts** shows each account with its status and its storage use, and **Add account**.
 - The page of an account has two tabs. **Folders** selects the folders that sync. **Account** shows the storage use, the local folder, **Full resync**, and **Sign out**.
 - The design follows the "Studio" look of the Craft apps: the Inter font, Lucide icons, and the Studio colors. It follows the light or dark mode of the system. You can also select a mode in **Settings**.
+- The app icon is a pelican, like the animals of the other Craft apps. A pelican carries its food in the pouch under its bill and flies with it. DriveCraft carries your files between your computer and the cloud. The lilac field is different from the blue of most cloud apps, and from the colours of the other Craft apps. The tray icon stays a cloud, because it shows the sync state at a small size.
 - DriveCraft shows its text in the language of the system. To use a different language, select it in **Settings > Language**. See [Languages](#languages).
 
 On Linux, the tray icon shows on KDE Plasma, Cinnamon, XFCE, MATE, Budgie, LXQt, and Ubuntu. Plain GNOME shows it only with the "AppIndicator and KStatusNotifierItem Support" extension.
@@ -280,7 +281,7 @@ A folder can be **On demand**. Its files stay online, and the folder on this com
 
 - In **Folders**, select **On demand** in the row of a folder. You can select it for a folder that is **Off** or **On**. For a folder that is **On**, the sync starts at once: it uploads your changes first, then each file that is the same as online becomes a placeholder.
 - The first row of **Folders**, **Files in the root**, is for the files that are not in a folder. It has **On demand** and **On**.
-- A placeholder is an empty file with the name of the file and `.drivecraft` at the end, for example `report.pdf.drivecraft`. It uses no space. Its icon shows the DriveCraft cloud on a page.
+- A placeholder is an empty file with the name of the file and `.drivecraft` at the end, for example `report.pdf.drivecraft`. It uses no space. Its icon shows the DriveCraft pelican on a page.
 - A subfolder that you did not open is one placeholder too, for example `2019.drivecraft`. DriveCraft lists its content online only when you open it.
 - **To open a file**, double-click its placeholder. DriveCraft downloads the file in the background, then opens it with its default app. **Overview** shows the progress, and Finder shows it on the icon of the placeholder (macOS). A folder placeholder becomes a real folder with placeholders, and opens in the file manager. You can also remove `.drivecraft` from the name of a file placeholder: the file downloads.
 - **To download without opening**, right-click placeholders and select **DriveCraft: Download** (macOS, in **Quick Actions** or **Services**) or **Download** (Windows).
@@ -395,6 +396,7 @@ DriveCraft follows the same rules as [Maho](https://mahocommerce.com), the open 
 
 Generative AI is part of the daily work on DriveCraft. We do not hide it. It lets one person make and maintain an app for three operating systems and ten clouds.
 Our primary tool is Claude Code, with the Claude models of Anthropic. AI helps to write and refactor the code, to write tests, and to write the documentation.
+An image model made the picture of the app icon, with the icons of the Craft apps as a style reference. VectorCraft traced it. [`app-icon.md`](crates/app/assets/app-icon.md) gives the steps.
 
 A large amount of human work stays: to define the features and the safety rules, to design the app, to review the code, to test with real accounts, and to answer issues.
 Automated checks control each change: `cargo fmt`, `cargo clippy` with all warnings as errors, and the tests on macOS, Windows, and Linux.
