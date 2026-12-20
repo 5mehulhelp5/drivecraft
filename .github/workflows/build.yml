@@ -483,9 +483,10 @@ jobs:
 
             app "DriveCraft.app"
 
-            # The start at login (autostart.rs).
+            # The start at login (autostart.rs): launchctl also deletes its
+            # plist. DriveCraft runs in the menu bar, so quit it first.
             uninstall launchctl: "io.github.fballiano.drivecraft",
-                      delete:    "~/Library/LaunchAgents/io.github.fballiano.drivecraft.plist"
+                      quit:      "io.github.fballiano.drivecraft"
 
             # Only the settings and the window state. The synced files in
             # ~/DriveCraft stay.
