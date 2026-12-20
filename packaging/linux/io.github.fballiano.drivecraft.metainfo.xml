@@ -87,6 +87,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.28.0" date="2026-12-20">
+      <description>
+        <ul>
+          <li>The app icon is a pelican, like the animals of the other Craft apps.</li>
+          <li>On Windows and Linux, the app icon fills its tile, as in the other Craft apps.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.27.1" date="2026-12-20">
       <description>
         <ul>
