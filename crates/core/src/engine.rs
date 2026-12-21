@@ -3566,6 +3566,14 @@ impl Engine {
             .account(&a.id)
             .cloned()
             .unwrap_or_else(|| a.clone());
+        // Folders that are missing or not real folders. A missing folder
+        // deletes nothing online: its files get placeholders.
+        let missing_roots: Vec<String> = a
+            .online_only
+            .iter()
+            .filter(|root| ondemand::local_kind(&a.local_dir, root) != Local::Folder)
+            .map(|root| nfc(root))
+            .collect();
         for root in &a.online_only {
             if ondemand::local_kind(&a.local_dir, root) == Local::Missing
                 && !link_on_path(&a.local_dir, root)
@@ -3576,13 +3584,22 @@ impl Engine {
         // A file that was on this computer after the last sync, and that is
         // missing now, was deleted by the user: bisync deletes it online, so
         // it gets no placeholder.
-        let was_local: HashSet<String> = self
-            .runtimes
-            .get(&a.id)
-            .and_then(|r| r.last_files.as_ref())
-            .filter(|s| s.matches(&a.remote_fs(), &a.local_dir))
-            .map(|s| s.files.keys().map(|p| nfc(p)).collect())
-            .unwrap_or_default();
+        let last = self.files_of_last_sync(&a);
+        let mut was_local: HashSet<String> = last
+            .iter()
+            .filter(|p| {
+                !missing_roots
+                    .iter()
+                    .any(|root| settings::is_strictly_under(p, root))
+            })
+            .cloned()
+            .collect();
+        let here: HashSet<String> = take_files(&a).files.keys().map(|p| nfc(p)).collect();
+        if ondemand::bisync_refuses_deletes(&last, &here) {
+            self.delete_without_bisync(&a, &mut state, &last, &here, &mut was_local);
+            state.save(&file)?;
+        }
+        let a = self.settings.account(&a.id).cloned().unwrap_or(a);
         // The deletes that wait for the answer of the user keep their state:
         // no placeholder comes back for them.
         let waiting: Vec<String> = a.pending_deletes.iter().map(|p| nfc(p)).collect();
@@ -3662,6 +3679,114 @@ impl Engine {
         state.record_ids(&a.local_dir, &a.ondemand_roots());
         state.save(&file)?;
         Ok(state)
+    }
+
+    /// The files (NFC) that were on this computer after the last successful
+    /// sync of the account.
+    fn files_of_last_sync(&self, a: &Account) -> HashSet<String> {
+        self.runtimes
+            .get(&a.id)
+            .and_then(|r| r.last_files.as_ref())
+            .filter(|s| s.matches(&a.id, &a.local_dir))
+            .map(|s| s.files.keys().map(|p| nfc(p)).collect())
+            .unwrap_or_default()
+    }
+
+    /// True when this account has only placeholders, or had only placeholders
+    /// at the last sync. bisync refuses a side without files, and a file list
+    /// without files, so that sync must be a resync. It loses nothing:
+    /// without a listed file, there is no delete to send. Only for files on
+    /// demand: elsewhere, a folder without its files must stop the sync.
+    fn only_placeholders(&self, a: &Account) -> bool {
+        if (a.online_only.is_empty() && !a.root_on_demand)
+            || !self
+                .files_of_last_sync(a)
+                .iter()
+                .all(|p| a.in_ondemand_area(p))
+        {
+            return false;
+        }
+        let list = Settings::bisync_dir().join(format!(
+            "{}.path1.lst",
+            session_name(&a.local_dir, &a.remote_fs())
+        ));
+        take_files(a).files.is_empty()
+            || (list.exists() && crate::listings::entries(&list).is_empty())
+    }
+
+    /// Handles the real files that the user deleted in the folders on demand,
+    /// when bisync would refuse the deletes
+    /// (`ondemand::bisync_refuses_deletes`). There, only the files that the
+    /// user opened are real files, so a few deletes are enough for that.
+    ///
+    /// A file that did not change online since the last sync becomes a
+    /// placeholder that the user deleted, with the same rules
+    /// (`apply_found`): DriveCraft deletes it online, or asks first. Another
+    /// file leaves `was_local`, so it gets its placeholder back. All of them
+    /// leave the lists of bisync, so they do not count as deletes.
+    fn delete_without_bisync(
+        &mut self,
+        a: &Account,
+        state: &mut OnDemand,
+        last: &HashSet<String>,
+        here: &HashSet<String>,
+        was_local: &mut HashSet<String>,
+    ) {
+        let dir = Settings::bisync_dir();
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        if crate::listings::locked(&dir, &session) {
+            return;
+        }
+        let list = |side: &str| dir.join(format!("{session}.{side}.lst"));
+        let listed = crate::listings::entries(&list("path2"));
+        let gone: HashSet<String> = last
+            .iter()
+            .filter(|p| {
+                a.in_ondemand_area(p)
+                    && !here.contains(*p)
+                    && ondemand::local_kind(&a.local_dir, p) == Local::Missing
+            })
+            .cloned()
+            .collect();
+        let computer_wins =
+            crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
+        let mut deleted = Vec::new();
+        for path in &gone {
+            // The user made a placeholder of it, or its folder is missing.
+            if state.placeholder(path).is_some() || !was_local.remove(path) {
+                continue;
+            }
+            let unchanged = listed.get(path).is_some_and(|(size, time)| {
+                self.stat_file(&a.remote_fs(), path)
+                    .is_some_and(|(_, online_size, online_time)| {
+                        // Without modification times (`computer_wins`), the
+                        // time of an upload is not in the list.
+                        let same_time = online_time
+                            .parse::<jiff::Timestamp>()
+                            .is_ok_and(|t| (t.as_second() - time.as_second()).abs() <= 1);
+                        online_size == *size && (computer_wins || same_time)
+                    })
+            });
+            if unchanged {
+                deleted.push(path.clone());
+            }
+        }
+        for side in ["path1", "path2"] {
+            if let Err(e) = crate::listings::remove_lines(&list(side), &gone) {
+                eprintln!("DriveCraft: cannot change the bisync lists: {e}");
+            }
+        }
+        deleted.sort();
+        // With an entry, "Keep online" gives the placeholder back.
+        state.online_files.extend(deleted.iter().cloned());
+        let found = deleted
+            .into_iter()
+            .map(|path| Found::Deleted {
+                path,
+                folder: false,
+            })
+            .collect();
+        self.apply_found(a, state, found);
     }
 
     /// The rclone path of `path` in the account, for a call that takes only
@@ -4810,6 +4935,7 @@ impl Engine {
         // The placeholders change before the sync, and their rules go in
         // `_filter`: bisync does not compare them with the last resync.
         let ondemand_rules = self.refresh_placeholders(&a)?.exclude_rules();
+        let resync = resync || self.only_placeholders(&a);
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let filters = Settings::filters_file(&id);
         craft_atomic::atomic_write(&filters, rules.as_bytes())?;
@@ -5348,6 +5474,13 @@ impl Engine {
             ChangeKind::Downloaded,
             ChangeKind::DeletedHere,
         ));
+        // A file with a placeholder, or whose delete waits for an answer, is
+        // still online.
+        if let Ok(state) = OnDemand::load(&OnDemand::file(&id)) {
+            changes.retain(|c| {
+                c.kind != ChangeKind::DeletedOnline || state.placeholder(&c.path).is_none()
+            });
+        }
         // The copies that `report_transfers` reported already.
         changes.retain(|c| {
             matches!(c.kind, ChangeKind::DeletedHere | ChangeKind::DeletedOnline)

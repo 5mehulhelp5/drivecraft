@@ -570,6 +570,15 @@ pub fn plan_folder(
     out
 }
 
+/// True when bisync would refuse the local deletes since the last sync: more
+/// than half of the files (`--max-delete`), or all of them. `last` and `here`
+/// are the local files after the last sync and now. Exactly half counts too,
+/// because the lists of bisync can have fewer files than `last`.
+pub fn bisync_refuses_deletes(last: &HashSet<String>, here: &HashSet<String>) -> bool {
+    let gone = last.difference(here).count();
+    gone > 0 && (here.is_empty() || gone * 2 >= last.len())
+}
+
 /// What is at `path` in `local_dir`, in the NFC or the NFD form of its name.
 /// A link on the path gives `Local::Other`: DriveCraft does not follow it.
 pub fn local_kind(local_dir: &Path, path: &str) -> Local {
@@ -1063,6 +1072,18 @@ pub fn relative(local_dir: &Path, file: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bisync_refuses_many_deletes() {
+        let set = |names: &[&str]| names.iter().map(|n| n.to_string()).collect();
+        let refuses = |last: &[&str], here: &[&str]| bisync_refuses_deletes(&set(last), &set(here));
+        assert!(!refuses(&[], &[]));
+        assert!(!refuses(&["a", "b", "c"], &["b", "c"]));
+        assert!(refuses(&["a", "b", "c"], &["c"]));
+        assert!(refuses(&["a"], &[]), "the only file");
+        assert!(refuses(&["a"], &["b"]), "a rename of the only file");
+        assert!(!refuses(&["a"], &["a", "b"]), "no delete");
+    }
 
     fn temp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("drivecraft-ondemand-{name}"));
