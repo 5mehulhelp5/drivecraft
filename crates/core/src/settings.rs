@@ -115,7 +115,8 @@ pub struct Account {
     /// The files that cannot sync at all, and that the filter rules always
     /// exclude: macOS packages in iCloud Drive (for example GarageBand or
     /// Logic projects). iCloud lists a package as one file, but gives only
-    /// an archive of another size, so each sync would stop at it.
+    /// an archive of another size, so each sync would stop at it. Also the
+    /// files that Koofr does not let apps download (`koofr::is_blocked`).
     pub skipped_files: BTreeSet<String>,
     /// The top-level folders that the provider does not let rclone read,
     /// for example the Personal Vault of OneDrive (issue #26). Each sync
@@ -133,7 +134,8 @@ pub struct Account {
     /// with a key of a different user is possible (pixeldrain). A sign-in
     /// again must give the same user: a different user has different files,
     /// and bisync would delete the local copies or upload them to the wrong
-    /// account. Empty for the other providers.
+    /// account. For Koofr, it is the email: a sign-in again changes only the
+    /// app password. Empty for the other providers.
     pub remote_user: String,
     /// The files that changed on this computer and online, whose versions
     /// all stay until the user chooses one (`Command::ResolveConflict`).

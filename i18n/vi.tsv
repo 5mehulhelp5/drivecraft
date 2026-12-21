@@ -461,3 +461,16 @@ unit	{n} TB	{n} TB
 	New accounts get a folder in {folder}.	Tài khoản mới nhận một thư mục trong {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Một tài khoản đang đồng bộ {folder}. Chọn một thư mục không nằm trong thư mục của tài khoản.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} không tồn tại. Hãy kết nối ổ đĩa của nó, hoặc chọn thư mục khác cho tài khoản mới trong Cài đặt.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft cần một mật khẩu riêng, không phải mật khẩu tài khoản Koofr của bạn. Tạo mật khẩu đó trên trang web của Koofr, rồi dán vào đây.
+	Make an app password	Tạo mật khẩu ứng dụng
+	App password (not your account password)	Mật khẩu ứng dụng (không phải mật khẩu tài khoản)
+	Type a new app password for {user}.	Nhập một mật khẩu ứng dụng mới cho {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft giữ mật khẩu ứng dụng trên máy tính này
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} không có phiên đăng nhập, nên rclone cần mật khẩu ứng dụng cho mỗi lần đồng bộ. Mật khẩu nằm trong tệp rclone của DriveCraft, và chỉ tài khoản người dùng của bạn mới đọc được tệp đó. Bạn có thể thu hồi mật khẩu này trên trang web của {provider} bất cứ lúc nào.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Mật khẩu ứng dụng không hoạt động. Việc đồng bộ tài khoản này sẽ chờ cho đến khi bạn đăng nhập lại bằng một mật khẩu ứng dụng mới.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Mật khẩu ứng dụng của "{name}" không hoạt động. Đăng nhập lại bằng một mật khẩu ứng dụng mới để tiếp tục đồng bộ.
+	{provider} does not use an app password.	{provider} không dùng mật khẩu ứng dụng.
+	Type the email and the app password.	Nhập email và mật khẩu ứng dụng.
+	Koofr does not accept this email or app password	Koofr không chấp nhận email hoặc mật khẩu ứng dụng này
+	no connection to Koofr	không có kết nối tới Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr không cho phép ứng dụng tải xuống "{file}", vì loại tệp này có thể nguy hiểm. DriveCraft bỏ qua tệp này. Tệp vẫn ở trong Koofr.

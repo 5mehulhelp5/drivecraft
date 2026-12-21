@@ -461,3 +461,16 @@ unit	{n} TB	{n} TB
 	New accounts get a folder in {folder}.	Nye konti får en mappe i {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	En konto synkroniserer {folder}. Vælg en mappe, der ikke ligger i mappen for en konto.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} findes ikke. Tilslut dens disk, eller vælg en anden mappe til nye konti i Indstillinger.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft skal bruge en separat adgangskode, ikke adgangskoden til din Koofr-konto. Lav den på Koofrs websted, og indsæt den her.
+	Make an app password	Lav en appadgangskode
+	App password (not your account password)	Appadgangskode (ikke adgangskoden til din konto)
+	Type a new app password for {user}.	Skriv en ny appadgangskode til {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft gemmer appadgangskoden på denne computer
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} har ingen login-session, så rclone skal bruge appadgangskoden ved hver synkronisering. Den bliver i DriveCrafts rclone-fil, og kun din brugerkonto kan læse den. Du kan til enhver tid tilbagekalde den på webstedet for {provider}.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Appadgangskoden virker ikke. Synkroniseringen af denne konto venter, indtil du logger ind igen med en ny appadgangskode.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Appadgangskoden til "{name}" virker ikke. Log ind igen med en ny appadgangskode for at fortsætte synkroniseringen.
+	{provider} does not use an app password.	{provider} bruger ikke en appadgangskode.
+	Type the email and the app password.	Skriv e-mailadressen og appadgangskoden.
+	Koofr does not accept this email or app password	Koofr accepterer ikke denne e-mailadresse eller appadgangskode
+	no connection to Koofr	ingen forbindelse til Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr lader ikke apps downloade "{file}", fordi filtypen kan være farlig. DriveCraft springer den over. Den bliver i Koofr.

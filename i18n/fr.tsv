@@ -461,3 +461,16 @@ unit	{n} TB	{n} To
 	New accounts get a folder in {folder}.	Les nouveaux comptes reçoivent un dossier dans {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Un compte synchronise {folder}. Sélectionnez un dossier qui n'est pas dans le dossier d'un compte.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} n'existe pas. Connectez son disque, ou sélectionnez un autre dossier pour les nouveaux comptes dans Paramètres.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft a besoin d'un mot de passe distinct, pas du mot de passe de votre compte Koofr. Créez-le sur le site web de Koofr, puis collez-le ici.
+	Make an app password	Créer un mot de passe d'application
+	App password (not your account password)	Mot de passe d'application (pas celui de votre compte)
+	Type a new app password for {user}.	Saisissez un nouveau mot de passe d'application pour {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft garde le mot de passe d'application sur cet ordinateur
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} n'a pas de session de connexion : rclone a donc besoin du mot de passe d'application à chaque synchronisation. Il reste dans le fichier rclone de DriveCraft, et seul votre compte utilisateur peut le lire. Vous pouvez le révoquer à tout moment sur le site web de {provider}.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Le mot de passe d'application ne fonctionne pas. La synchronisation de ce compte attend que vous vous reconnectiez avec un nouveau mot de passe d'application.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Le mot de passe d'application de « {name} » ne fonctionne pas. Reconnectez-vous avec un nouveau mot de passe d'application pour continuer la synchronisation.
+	{provider} does not use an app password.	{provider} n'utilise pas de mot de passe d'application.
+	Type the email and the app password.	Saisissez l'e-mail et le mot de passe d'application.
+	Koofr does not accept this email or app password	Koofr n'accepte pas cet e-mail ou ce mot de passe d'application
+	no connection to Koofr	pas de connexion à Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr ne permet pas aux applications de télécharger « {file} », car ce type de fichier peut être dangereux. DriveCraft l'ignore. Il reste dans Koofr.

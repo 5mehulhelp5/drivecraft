@@ -461,3 +461,16 @@ unit	{n} TB	{n} ТБ
 	New accounts get a folder in {folder}.	Нові облікові записи отримують папку в {folder}.
 	An account syncs {folder}. Select a folder that is not in the folder of an account.	Папку {folder} синхронізує обліковий запис. Виберіть папку, яка не є в папці облікового запису.
 	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	Папки {folder} немає. Підключіть її диск або виберіть іншу папку для нових облікових записів у Налаштуваннях.
+	DriveCraft needs a separate password, not the password of your Koofr account. Make it on the website of Koofr, then paste it here.	DriveCraft потребує окремого пароля, а не пароля вашого облікового запису Koofr. Створіть його на вебсайті Koofr, а потім вставте сюди.
+	Make an app password	Створити пароль програми
+	App password (not your account password)	Пароль програми (не пароль облікового запису)
+	Type a new app password for {user}.	Введіть новий пароль програми для {user}.
+	DriveCraft keeps the app password on this computer	DriveCraft зберігає пароль програми на цьому комп’ютері
+	{provider} has no sign-in session, so rclone needs the app password for each sync. It stays in the rclone file of DriveCraft, and only your user account can read it. You can revoke it on the website of {provider} at any time.	{provider} не має сеансу входу, тому rclone потребує пароля програми під час кожної синхронізації. Він залишається у файлі rclone програми DriveCraft, і прочитати його може лише ваш обліковий запис користувача. Ви можете будь-коли відкликати його на вебсайті {provider}.
+	The app password does not work. The sync of this account waits until you sign in again with a new app password.	Пароль програми не працює. Синхронізація цього облікового запису чекає, доки ви знову не ввійдете з новим паролем програми.
+	The app password of "{name}" does not work. Sign in again with a new app password to continue the sync.	Пароль програми «{name}» не працює. Увійдіть знову з новим паролем програми, щоб продовжити синхронізацію.
+	{provider} does not use an app password.	{provider} не використовує пароль програми.
+	Type the email and the app password.	Введіть електронну пошту та пароль програми.
+	Koofr does not accept this email or app password	Koofr не приймає цю електронну пошту або пароль програми
+	no connection to Koofr	немає з’єднання з Koofr
+	Koofr does not let apps download "{file}", because its file type can be dangerous. DriveCraft skips it. It stays in Koofr.	Koofr не дозволяє програмам завантажувати «{file}», бо цей тип файлу може бути небезпечним. DriveCraft пропускає його. Він залишається в Koofr.

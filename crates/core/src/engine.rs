@@ -199,6 +199,15 @@ pub enum Command {
         account: Option<String>,
         key: String,
     },
+    /// Signs in with an app password (`SignIn::AppPassword`, Koofr).
+    /// `account` is None for a new account, else the account that signs in
+    /// again: then DriveCraft ignores `user` (the account keeps its user).
+    SignInWithAppPassword {
+        provider: String,
+        account: Option<String>,
+        user: String,
+        password: String,
+    },
     /// Signs in in the browser with an OAuth app of the user
     /// (`SignIn::OwnClient`, Google Drive). `account` is None for a new
     /// account, else the account that signs in again: then two empty values
@@ -625,10 +634,11 @@ struct SignInRun {
     /// (`Account::remote_path`): the bucket of S3, or the folder on an SFTP
     /// server. Else empty.
     remote_path: String,
-    /// The keys of an S3 or pixeldrain account that signs in again, before
+    /// The keys of an S3, pixeldrain, or Koofr account that signs in again, before
     /// the sign-in. If the new keys do not work, the old keys come back.
     old_keys: Vec<(&'static str, String)>,
-    /// The user of a pixeldrain key (`Account::remote_user`). Else empty.
+    /// The user of a pixeldrain key, or the email of a new Koofr account
+    /// (`Account::remote_user`). Else empty.
     remote_user: String,
 }
 
@@ -816,6 +826,12 @@ impl Engine {
                 account,
                 key,
             } => self.sign_in_with_api_key(provider, account, key),
+            Command::SignInWithAppPassword {
+                provider,
+                account,
+                user,
+                password,
+            } => self.sign_in_with_app_password(provider, account, user, password),
             Command::SignInWithClient {
                 provider,
                 account,
@@ -2118,6 +2134,77 @@ impl Engine {
         self.start_key_sign_in(p, account, parameters, [String::new(), user], &[option]);
     }
 
+    /// Signs in with an app password (`SignIn::AppPassword`, Koofr). It goes
+    /// to rclone through its API, never on a command line, and rclone stores
+    /// it obscured. `sign_in_complete` then lists the root with it. An
+    /// account that signs in again keeps its user: a different user has
+    /// different files.
+    fn sign_in_with_app_password(
+        &mut self,
+        provider: String,
+        account: Option<String>,
+        user: String,
+        password: String,
+    ) {
+        let Some(p) =
+            crate::providers::provider(&provider).filter(|p| p.available || account.is_some())
+        else {
+            self.error(
+                None,
+                tf(
+                    "DriveCraft does not support \"{provider}\".",
+                    &[("provider", &provider)],
+                ),
+            );
+            return;
+        };
+        let SignIn::AppPassword {
+            user_key,
+            password_key,
+            ..
+        } = p.sign_in
+        else {
+            self.error(
+                None,
+                tf(
+                    "{provider} does not use an app password.",
+                    &[("provider", p.label)],
+                ),
+            );
+            return;
+        };
+        if !self.may_sign_in_with_keys(account.as_deref()) {
+            return;
+        }
+        let (user, password) = (user.trim(), password.trim());
+        if (account.is_none() && !crate::koofr::email(user))
+            || !crate::koofr::app_password(password)
+        {
+            self.error(
+                account.as_deref(),
+                t("Type the email and the app password.").into(),
+            );
+            return;
+        }
+        let mut parameters = serde_json::Map::new();
+        let mut remote_user = String::new();
+        if account.is_none() {
+            for (k, v) in p.options {
+                parameters.insert(k.to_string(), json!(v));
+            }
+            parameters.insert(user_key.into(), json!(user));
+            remote_user = user.to_string();
+        }
+        parameters.insert(password_key.into(), json!(password));
+        self.start_key_sign_in(
+            p,
+            account,
+            parameters,
+            [String::new(), remote_user],
+            &[password_key],
+        );
+    }
+
     /// False when a sign-in with keys cannot start for `account` (None for a
     /// new account): the account does not exist, or it syncs now.
     fn may_sign_in_with_keys(&mut self, account: Option<&str>) -> bool {
@@ -2136,8 +2223,8 @@ impl Engine {
         true
     }
 
-    /// Sends the keys of a sign-in with keys (`SignIn::Keys`, `SignIn::ApiKey`)
-    /// to rclone, with the `Account::remote_path` and the
+    /// Sends the keys of a sign-in with keys (`SignIn::Keys`,
+    /// `SignIn::ApiKey`, `SignIn::AppPassword`) to rclone, with the `Account::remote_path` and the
     /// `Account::remote_user` of a new account. `key_names` are the rclone
     /// options of the keys: an account that signs in again gets the old
     /// values back if the new keys do not work (`restore_keys`).
@@ -2199,7 +2286,9 @@ impl Engine {
             account: run.account(),
         }));
         self.signing_in = Some(run);
-        let opt = json!({ "nonInteractive": true });
+        // `obscure` changes only the password options of rclone (Koofr).
+        // Without it, rclone keeps a password that looks obscured as it is.
+        let opt = json!({ "nonInteractive": true, "obscure": true });
         let out = if again {
             self.rc.call(
                 "config/update",
@@ -2218,7 +2307,7 @@ impl Engine {
     /// sign-in with a clear reason. S3: the bucket (or the folder in it), so
     /// that a wrong region or a missing bucket stops it too. A folder that
     /// does not exist yet is accepted: S3 has no real folders, and the first
-    /// upload makes it. pixeldrain: the root of the filesystem.
+    /// upload makes it. pixeldrain and Koofr: the root.
     fn check_keys(&mut self, run: &SignInRun) -> Result<(), String> {
         let remote_path = if run.again {
             self.settings
@@ -2243,6 +2332,7 @@ impl Engine {
         let _ = self.rc.call("fscache/clear", json!({}));
         let explain = match crate::providers::provider(&run.provider).map(|p| &p.sign_in) {
             Some(SignIn::ApiKey { .. }) => crate::pixeldrain::explain,
+            Some(SignIn::AppPassword { .. }) => crate::koofr::explain,
             _ => crate::s3::explain,
         };
         result.map(|_| ()).map_err(|e| {
@@ -2406,10 +2496,14 @@ impl Engine {
             return;
         };
         // S3: the keys must read the bucket. DriveCraft never makes one.
-        // pixeldrain: the API key must read the filesystem.
-        if crate::providers::provider(&run.provider)
-            .is_some_and(|p| matches!(p.sign_in, SignIn::Keys | SignIn::ApiKey { .. }))
-            && let Err(e) = self.check_keys(&run)
+        // pixeldrain: the API key must read the filesystem. Koofr: the app
+        // password must read the root.
+        if crate::providers::provider(&run.provider).is_some_and(|p| {
+            matches!(
+                p.sign_in,
+                SignIn::Keys | SignIn::ApiKey { .. } | SignIn::AppPassword { .. }
+            )
+        }) && let Err(e) = self.check_keys(&run)
         {
             self.signing_in = Some(run);
             return self.sign_in_failed(e);
@@ -2718,11 +2812,14 @@ impl Engine {
             else {
                 continue;
             };
-            // The S3 or pixeldrain keys, or the Google app, of a new account
-            // that never connected.
+            // The S3 or pixeldrain keys, the Koofr app password, or the
+            // Google app, of a new account that never connected.
             if matches!(
                 p.sign_in,
-                SignIn::Keys | SignIn::ApiKey { .. } | SignIn::OwnClient { .. }
+                SignIn::Keys
+                    | SignIn::ApiKey { .. }
+                    | SignIn::AppPassword { .. }
+                    | SignIn::OwnClient { .. }
             ) {
                 if self.settings.account(name).is_none()
                     && let Err(e) = self.rc.call("config/delete", json!({ "name": name }))
@@ -2800,6 +2897,11 @@ impl Engine {
             Some(SignIn::ApiKey { .. }) => tf(
                 "The API key of \"{name}\" does not work. Sign in again with a new key to \
                  continue the sync.",
+                &[("name", &name)],
+            ),
+            Some(SignIn::AppPassword { .. }) => tf(
+                "The app password of \"{name}\" does not work. Sign in again with a new app \
+                 password to continue the sync.",
                 &[("name", &name)],
             ),
             _ => tf(
@@ -5244,6 +5346,19 @@ impl Engine {
                         "iCloud gives \"{file}\" only as an archive: it is a macOS package, for \
                          example a GarageBand or Logic project. DriveCraft skips it. It stays \
                          in iCloud.",
+                        &[("file", &name)],
+                    ));
+                }
+            } else if account.provider == "koofr" && crate::koofr::is_blocked(&err) {
+                // Always skipped, also by later syncs (filter rules): rclone
+                // has no option to download such a file, so the switch
+                // "Download blocked files" does not help.
+                if account.skipped_files.insert(name.clone()) {
+                    sync.newly_blocked += 1;
+                    settings_changed = true;
+                    messages.push(tf(
+                        "Koofr does not let apps download \"{file}\", because its file type can \
+                         be dangerous. DriveCraft skips it. It stays in Koofr.",
                         &[("file", &name)],
                     ));
                 }
