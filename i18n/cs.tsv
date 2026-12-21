@@ -455,3 +455,9 @@ unit	{n} TB	{n} TB
 @plural	{n} conflict in {name}|{n} conflicts in {name}	{n} konflikt v {name}|{n} konflikty v {name}|{n} konfliktů v {name}
 	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Tyto soubory se změnily na tomto počítači i online. DriveCraft ponechá všechny verze, dokud jednu nevyberete.
 	Resolve conflicts	Vyřešit konflikty
+	Folder for new accounts	Složka pro nové účty
+	Each new account gets a folder in it. The folders of the current accounts stay where they are.	Každý nový účet v ní dostane svou složku. Složky stávajících účtů zůstanou tam, kde jsou.
+	Use default	Použít výchozí
+	New accounts get a folder in {folder}.	Nové účty dostanou složku v {folder}.
+	An account syncs {folder}. Select a folder that is not in the folder of an account.	Složku {folder} synchronizuje účet. Vyberte složku, která není ve složce účtu.
+	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	Složka {folder} neexistuje. Připojte její disk, nebo vyberte jinou složku pro nové účty v Nastavení.

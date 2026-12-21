@@ -226,6 +226,8 @@ Each folder syncs to this computer, stays only online, or has [files on demand](
 - `~/DriveCraft` holds one folder for each account. The folder has the name of the provider: the first OneDrive account gets `~/DriveCraft/OneDrive`, the next one `~/DriveCraft/OneDrive 2`, a Dropbox account `~/DriveCraft/Dropbox`. You can rename an account; its folder does not change.
   No other client uses this name, so the folders of DriveCraft and of other clients never collide.
   You cannot select `~/DriveCraft` itself as the folder of an account. The folders of two accounts must not be the same, and one must not be inside the other.
+- To put the folders of new accounts in a different folder, for example on a second disk, go to **Settings** > **Folder for new accounts** and click **Change…**. The folders of the current accounts do not move. To move one, click **Change…** in its **Account** tab. **Use default** sets `~/DriveCraft` again.
+  If the folder is on a disk that is not connected, the sign-in of a new account stops.
 - In **Folders**, each folder has three choices: **Off**, **On demand**, and **On**.
   A folder that is **On** syncs to this computer. A folder that is **Off** is not on this computer. It stays only online.
 - The files in the root of the account always sync.

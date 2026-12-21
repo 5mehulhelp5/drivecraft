@@ -21,8 +21,9 @@ use crate::bidi;
 use crate::theme::{RADIUS, RADIUS_LG, Tokens, icon_font, medium, regular, semibold};
 use crate::widgets::{self, card, card_title, list_card, page_header, primary, secondary};
 use crate::{
-    AccountTab, App, Appearance, DirNode, Entry, EntryKind, KeysForm, Page, PasswordForm, SignOut,
-    Status, Syncing, Tree, dirs_home, file_manager_name, icons, open_in_file_manager,
+    AccountTab, App, Appearance, DirNode, Entry, EntryKind, FolderFor, KeysForm, Page,
+    PasswordForm, SignOut, Status, Syncing, Tree, dirs_home, file_manager_name, icons,
+    open_in_file_manager,
 };
 
 // ---------------------------------------------------------------- layout
@@ -1317,6 +1318,46 @@ fn transfer_row(ui: &mut Ui, tr: &Transfer) {
 // ---------------------------------------------------------------- settings
 
 /// The settings of the app. The settings of an account are on its page.
+/// The parent folder of the folders of new accounts (issue #41), with
+/// "Change…", and "Use default" when the user selected a folder.
+fn accounts_folder_row(app: &mut App, ui: &mut Ui, s: &drivecraft_core::Settings) {
+    let Some(home) = dirs_home() else {
+        return;
+    };
+    let root = s.accounts_root(&home);
+    widgets::text_and_actions(
+        ui,
+        Align::Center,
+        |ui| {
+            widgets::setting_label(
+                ui,
+                t("Folder for new accounts"),
+                t("Each new account gets a folder in it. \
+                   The folders of the current accounts stay where they are."),
+            );
+            path_label(ui, &root);
+        },
+        |ui, ()| {
+            if secondary(ui, true, t("Change…")).clicked() {
+                // The answer comes in a later frame (App::handle_dialogs).
+                if app.dialogs.is_open() || app.dialogs.queued() > 0 {
+                    app.dialogs.raise();
+                } else {
+                    // `~/DriveCraft` can be missing before the first sync.
+                    let start = if root.is_dir() { &root } else { &home };
+                    app.dialogs.ask(
+                        craft_dialogs::FileDialog::folder().directory(start),
+                        FolderFor::NewAccounts,
+                    );
+                }
+            }
+            if s.accounts_folder.is_some() && secondary(ui, true, t("Use default")).clicked() {
+                app.engine.send(Command::SetAccountsFolder(None));
+            }
+        },
+    );
+}
+
 fn settings(app: &mut App, ui: &mut Ui) {
     let tk = Tokens::of(ui);
     page_header(
@@ -1365,6 +1406,8 @@ fn settings(app: &mut App, ui: &mut Ui) {
                     }
                 });
             }
+            widgets::separator(ui);
+            accounts_folder_row(app, ui, &s);
             widgets::separator(ui);
             let blocked: usize = s.accounts.iter().map(|a| a.blocked_files.len()).sum();
             let mut description = String::from(t(
@@ -1793,7 +1836,7 @@ fn account_settings(app: &mut App, ui: &mut Ui, account: &Account) {
                         } else {
                             app.dialogs.ask(
                                 craft_dialogs::FileDialog::folder().directory(&account.local_dir),
-                                id.clone(),
+                                FolderFor::Account(id.clone()),
                             );
                         }
                     }

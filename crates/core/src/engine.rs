@@ -29,8 +29,8 @@ use crate::rclone::{
 };
 use crate::settings;
 use crate::settings::{
-    Account, Settings, check_local_dir, filters_match_last_resync, is_safe_relative, link_on_path,
-    new_account_dir, nfc,
+    Account, Settings, check_accounts_folder, check_local_dir, filters_match_last_resync,
+    is_safe_relative, link_on_path, new_account_dir, nfc,
 };
 use crate::signin::{ConfigStep, Drive, SignInStep, config_step, expired};
 use crate::snapshot::{ChangeKind, FileChange, Snapshot, added, diff, mark_conflicts};
@@ -59,6 +59,9 @@ pub enum Command {
         only_here: Vec<String>,
     },
     UpdatePrefs(Prefs),
+    /// Sets the parent folder of the folders of new accounts
+    /// (`Settings::accounts_folder`). None means `~/DriveCraft`.
+    SetAccountsFolder(Option<PathBuf>),
     /// Renames an account, or gives it a different local folder.
     UpdateAccount {
         account: String,
@@ -839,6 +842,7 @@ impl Engine {
                 only_here,
             } => self.report(|s| s.sign_out(&account, trash_folder, only_here)),
             Command::UpdatePrefs(p) => self.update_prefs(p),
+            Command::SetAccountsFolder(folder) => self.report(|s| s.set_accounts_folder(folder)),
             Command::UpdateAccount {
                 account,
                 name,
@@ -2822,7 +2826,14 @@ impl Engine {
             .find(|name| !self.settings.accounts.iter().any(|a| &a.name == name))
             .expect("an unused account name exists");
         let taken = self.settings.other_account_dirs(&id);
-        let local_dir = new_account_dir(&home(), &name, &taken);
+        let root = self.settings.accounts_root(&home());
+        // A folder that the user selected can be on a disk that is not
+        // connected. The first sync would make the folder on a different
+        // disk, so the sign-in stops.
+        if self.settings.accounts_folder.is_some() {
+            check_accounts_folder(&root, &home(), &taken)?;
+        }
+        let local_dir = new_account_dir(&root, &name, &taken);
         check_local_dir(&local_dir, &home(), &taken)?;
         let mut account = Account {
             id: id.clone(),
@@ -3189,6 +3200,36 @@ impl Engine {
         self.save();
     }
 
+    /// Sets the parent folder of the folders of new accounts. The folders
+    /// of the accounts that exist do not move. `~/DriveCraft` is the
+    /// default, so it is stored as None.
+    fn set_accounts_folder(&mut self, folder: Option<PathBuf>) -> Result<()> {
+        let folder = folder.filter(|f| *f != settings::accounts_root(&home()));
+        if let Some(folder) = &folder {
+            let accounts: Vec<PathBuf> = self
+                .settings
+                .accounts
+                .iter()
+                .map(|a| a.local_dir.clone())
+                .collect();
+            check_accounts_folder(folder, &home(), &accounts)?;
+        }
+        if self.settings.accounts_folder == folder {
+            return Ok(());
+        }
+        self.settings.accounts_folder = folder;
+        let root = self.settings.accounts_root(&home());
+        self.log(
+            None,
+            tf(
+                "New accounts get a folder in {folder}.",
+                &[("folder", &root.display().to_string())],
+            ),
+        );
+        self.save();
+        Ok(())
+    }
+
     fn update_account(&mut self, id: &str, name: String, local_dir: PathBuf) -> Result<()> {
         let others = self.settings.other_account_dirs(id);
         let syncing = self.sync.as_ref().is_some_and(|s| s.account == id);
@@ -3209,6 +3250,7 @@ impl Engine {
                 ));
             }
             check_local_dir(&local_dir, &home(), &others)?;
+            self.settings.check_not_accounts_folder(&local_dir)?;
             // The old folder stays as it is. The next sync fills the new folder.
             if let Some(a) = self.settings.account_mut(id) {
                 a.local_dir = local_dir.clone();

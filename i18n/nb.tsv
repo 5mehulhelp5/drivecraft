@@ -455,3 +455,9 @@ unit	{n} TB	{n} TB
 @plural	{n} conflict in {name}|{n} conflicts in {name}	{n} konflikt i {name}|{n} konflikter i {name}
 	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Disse filene ble endret på denne datamaskinen og på nett. DriveCraft beholder alle versjonene til du velger én.
 	Resolve conflicts	Løs konflikter
+	Folder for new accounts	Mappe for nye kontoer
+	Each new account gets a folder in it. The folders of the current accounts stay where they are.	Hver ny konto får en mappe i den. Mappene til de nåværende kontoene blir der de er.
+	Use default	Bruk standard
+	New accounts get a folder in {folder}.	Nye kontoer får en mappe i {folder}.
+	An account syncs {folder}. Select a folder that is not in the folder of an account.	En konto synkroniserer {folder}. Velg en mappe som ikke ligger i mappen til en konto.
+	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} finnes ikke. Koble til disken, eller velg en annen mappe for nye kontoer i Innstillinger.

@@ -33,6 +33,10 @@ pub struct Settings {
     /// Asks GitHub once a day for a new version, when no package manager
     /// updates DriveCraft (`update::wanted`). On by default.
     pub check_updates: bool,
+    /// The parent folder of the folders of new accounts (issue #41), for
+    /// example on a second disk. None means `~/DriveCraft`. A change does
+    /// not move the folders of the accounts that exist.
+    pub accounts_folder: Option<PathBuf>,
     /// The accounts, in the order of the sidebar.
     pub accounts: Vec<Account>,
 }
@@ -45,6 +49,7 @@ impl Default for Settings {
             download_blocked_files: false,
             start_at_login: true,
             check_updates: true,
+            accounts_folder: None,
             accounts: Vec::new(),
         }
     }
@@ -189,10 +194,10 @@ pub fn accounts_root(home: &Path) -> PathBuf {
     home.join("DriveCraft")
 }
 
-/// The folder for a new account: `~/DriveCraft/<name>`. If that folder is
-/// in use (on disk or by an account), the name gets a number: "Work 2".
-pub fn new_account_dir(home: &Path, name: &str, taken: &[PathBuf]) -> PathBuf {
-    let root = accounts_root(home);
+/// The folder for a new account: `<root>/<name>`, where `root` is
+/// `Settings::accounts_root`. If that folder is in use (on disk or by an
+/// account), the name gets a number: "Work 2".
+pub fn new_account_dir(root: &Path, name: &str, taken: &[PathBuf]) -> PathBuf {
     (1..)
         .map(|n| match n {
             1 => root.join(name),
@@ -200,6 +205,70 @@ pub fn new_account_dir(home: &Path, name: &str, taken: &[PathBuf]) -> PathBuf {
         })
         .find(|dir| !taken.contains(dir) && fs::symlink_metadata(dir).is_err())
         .expect("an unused folder name exists")
+}
+
+/// Refuses a parent folder for new accounts (`Settings::accounts_folder`)
+/// that is not a folder, or that is in a folder where an account folder
+/// must not be: in macOS CloudStorage, in the settings or data folder of
+/// DriveCraft, in the folder of a different cloud app, or in the folder of
+/// an account (`account_dirs`). The home folder and the root of a disk are
+/// correct: the account folders are inside them.
+pub fn check_accounts_folder(dir: &Path, home: &Path, account_dirs: &[PathBuf]) -> Result<()> {
+    check_accounts_folder_with(
+        dir,
+        home,
+        &crate::other_clients::folders(home),
+        account_dirs,
+    )
+}
+
+/// `check_accounts_folder` with the folders of other clients as a parameter.
+fn check_accounts_folder_with(
+    dir: &Path,
+    home: &Path,
+    other_clients: &[PathBuf],
+    account_dirs: &[PathBuf],
+) -> Result<()> {
+    if !dir.is_absolute() {
+        bail!(t("Select a full folder path."));
+    }
+    if !dir.is_dir() {
+        bail!(tf(
+            "{folder} does not exist. Connect its disk, or select a different folder for new \
+             accounts in Settings.",
+            &[("folder", &dir.display().to_string())]
+        ));
+    }
+    let real = resolve(dir);
+    if real.starts_with(resolve(home).join("Library/CloudStorage")) {
+        bail!(tf(
+            "{folder} belongs to a different cloud app (macOS CloudStorage). Select a different folder.",
+            &[("folder", &dir.display().to_string())]
+        ));
+    }
+    if real.starts_with(resolve(&Settings::dir()))
+        || real.starts_with(resolve(&Settings::data_dir()))
+    {
+        bail!(t("Select a folder outside the DriveCraft settings folder."));
+    }
+    for other in other_clients {
+        if real.starts_with(resolve(other)) {
+            bail!(tf(
+                "A different cloud app syncs {folder}. Two apps must not sync the same folder. \
+                 Select a different folder, or sign out of the other app first.",
+                &[("folder", &other.display().to_string())]
+            ));
+        }
+    }
+    for account in account_dirs {
+        if real.starts_with(resolve(account)) {
+            bail!(tf(
+                "An account syncs {folder}. Select a folder that is not in the folder of an account.",
+                &[("folder", &account.display().to_string())]
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// Refuses local folders that must not hold a synced copy. `other_accounts`
@@ -472,6 +541,32 @@ impl Settings {
     }
 
     /// The local folders of all accounts except `id`.
+    /// The parent folder of the folders of new accounts: the folder that
+    /// the user selected (`accounts_folder`), else `~/DriveCraft`.
+    pub fn accounts_root(&self, home: &Path) -> PathBuf {
+        self.accounts_folder
+            .clone()
+            .unwrap_or_else(|| accounts_root(home))
+    }
+
+    /// Refuses the folder that the user selected for new accounts as the
+    /// folder of an account: it holds the folders of the new accounts, as
+    /// `~/DriveCraft` does (which `check_local_dir` refuses).
+    pub fn check_not_accounts_folder(&self, dir: &Path) -> Result<()> {
+        if let Some(root) = &self.accounts_folder
+            && resolve(dir) == resolve(root)
+        {
+            bail!(tf(
+                "{folder} holds one folder for each account. Select a folder inside it, for example {example}.",
+                &[
+                    ("folder", &dir.display().to_string()),
+                    ("example", &root.join("OneDrive").display().to_string()),
+                ]
+            ));
+        }
+        Ok(())
+    }
+
     pub fn other_account_dirs(&self, id: &str) -> Vec<PathBuf> {
         self.accounts
             .iter()
@@ -1859,13 +1954,72 @@ mod tests {
         let _ = fs::remove_dir_all(&home);
         fs::create_dir_all(home.join("DriveCraft/Work")).unwrap();
         let taken = [home.join("DriveCraft/Work 2")];
+        let root = Settings::default().accounts_root(&home);
+        assert_eq!(root, home.join("DriveCraft"));
         assert_eq!(
-            new_account_dir(&home, "Work", &taken),
+            new_account_dir(&root, "Work", &taken),
             home.join("DriveCraft/Work 3")
         );
         assert_eq!(
-            new_account_dir(&home, "Personal", &taken),
+            new_account_dir(&root, "Personal", &taken),
             home.join("DriveCraft/Personal")
+        );
+        // A folder that the user selected for new accounts (issue #41).
+        let settings = Settings {
+            accounts_folder: Some(home.join("Data")),
+            ..Settings::default()
+        };
+        let root = settings.accounts_root(&home);
+        assert_eq!(
+            new_account_dir(&root, "Work", &taken),
+            home.join("Data/Work")
+        );
+        let _ = fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn accounts_folder_check() {
+        let home = std::env::temp_dir().join("drivecraft-accounts-folder");
+        let _ = fs::remove_dir_all(&home);
+        for dir in [
+            "Data",
+            "DriveCraft/Work/Sub",
+            "Library/CloudStorage/OneDrive-Personal",
+            "Dropbox/Sub",
+        ] {
+            fs::create_dir_all(home.join(dir)).unwrap();
+        }
+        let clients = [home.join("Dropbox")];
+        let accounts = [home.join("DriveCraft/Work")];
+        let check = |d: &Path| check_accounts_folder_with(d, &home, &clients, &accounts);
+        assert!(check(&home.join("Data")).is_ok());
+        assert!(check(&home).is_ok(), "the account folders are in it");
+        assert!(check(&home.join("DriveCraft")).is_ok(), "around an account");
+        assert!(check(&home.join("Missing")).is_err(), "not on disk");
+        assert!(check(Path::new("relative")).is_err());
+        assert!(check(&home.join("DriveCraft/Work")).is_err(), "an account");
+        assert!(check(&home.join("DriveCraft/Work/Sub")).is_err());
+        assert!(check(&home.join("Dropbox/Sub")).is_err(), "another app");
+        assert!(check(&home.join("Library/CloudStorage/OneDrive-Personal")).is_err());
+
+        let settings = Settings {
+            accounts_folder: Some(home.join("Data")),
+            ..Settings::default()
+        };
+        assert!(
+            settings
+                .check_not_accounts_folder(&home.join("Data"))
+                .is_err()
+        );
+        assert!(
+            settings
+                .check_not_accounts_folder(&home.join("Data/OneDrive"))
+                .is_ok()
+        );
+        assert!(
+            Settings::default()
+                .check_not_accounts_folder(&home.join("Data"))
+                .is_ok()
         );
         let _ = fs::remove_dir_all(&home);
     }
