@@ -271,6 +271,7 @@ DriveCraft refuses a folder that a different cloud app syncs, because two apps t
 - macOS and Windows: `~/Box` (Box Drive) and `~/Google Drive` (the old Google app).
 - All systems: `~/pCloud Drive`, `~/kDrive`, and `~/Yandex.Disk`, the default folders of these apps.
 - iCloud Drive: `~/Library/Mobile Documents` on macOS, and `~/iCloudDrive` of the iCloud app for Windows.
+- All systems: the folder `Koofr` on the desktop, which the Koofr app makes.
 - All systems: `~/MEGA` and `~/MEGAsync`, the folders of the MEGA app.
 - All systems: the folders of the Nextcloud desktop app (from its `nextcloud.cfg`), and `~/Nextcloud`.
 
@@ -597,7 +598,9 @@ A Hetzner Storage Box is an SFTP server. Type its address (for example `u123456.
 - Make an app password on [app.koofr.net](https://app.koofr.net/app/admin/preferences/password), and paste it in DriveCraft. **Make an app password** in the form opens that page. Do not use the password of your Koofr account.
 - Koofr has no sign-in session, so rclone needs the app password for each sync. DriveCraft keeps it in the rclone file. To stop the access of DriveCraft, revoke the app password on the website.
 - When the app password stops working, DriveCraft shows "The app password does not work" and asks you to sign in again with a new one. The email stays the same. To sync a different user, add a new account.
-- Koofr does not let apps download some file types that can be dangerous, for example `.exe`, `.bat`, `.jar`, `.apk`, `.html`, and `.bin`. It looks only at the name of the file. DriveCraft skips such an online file, shows a message in Activity, and syncs the other files. A file of these types on this computer still uploads, but another computer cannot download it. To sync it, put it in a zip file.
+- Koofr does not let apps download some file types that can be dangerous, for example `.exe`, `.bat`, `.jar`, `.apk`, `.html`, and `.bin`. It looks only at the name of the file. DriveCraft skips such an online file, shows a message in Activity, and syncs the other files. A file of these types on this computer still uploads, and a delete still goes online, but another computer cannot download the file. To sync it, put it in a zip file.
+- When such a file is on this computer and changes online, DriveCraft cannot get the new version. It then skips the file, keeps both versions, and shows a message. To sync the file again, rename it on this computer, or delete it in Koofr. A folder with such a file stays on this computer when you switch it off, until you move the file.
+- **Keep only online** keeps files of these types on this computer, because DriveCraft could not download them again.
 - DriveCraft syncs the storage of Koofr, not the other clouds that you connected to Koofr.
 
 ## Google Drive

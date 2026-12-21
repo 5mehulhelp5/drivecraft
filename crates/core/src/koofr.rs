@@ -29,6 +29,64 @@ pub fn is_blocked(error: &str) -> bool {
     error.contains("\"FileBlocked\"")
 }
 
+/// The file types that Koofr does not let apps download (see `is_blocked`).
+/// Koofr does not document them, and another plan can have other rules, so
+/// `Engine::download_refused` tests a type before DriveCraft relies on it.
+pub const BLOCKED_TYPES: &[&str] = &[
+    "exe", "msi", "dll", "bat", "cmd", "com", "ps1", "vbs", "scr", "jar", "apk", "lnk", "reg",
+    "htm", "html", "bin",
+];
+
+/// The file type of a path: its extension in lower case. None without an
+/// extension, or with one that is not only letters and digits.
+pub fn file_type(path: &str) -> Option<String> {
+    let name = path.rsplit('/').next()?;
+    let (_, extension) = name.rsplit_once('.')?;
+    (!extension.is_empty() && extension.chars().all(char::is_alphanumeric))
+        .then(|| extension.to_lowercase())
+}
+
+/// The local version of an online file, for `needs_download`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Here {
+    Missing,
+    /// The same content as online.
+    Same,
+    /// Another content. `newer` compares the modification times.
+    Different {
+        newer: bool,
+    },
+}
+
+/// True when the next bisync would download the online file, or a version of
+/// it. Koofr refuses the download, and the bisync stops, so the file must
+/// stay out of that sync. Else the file can sync: an upload and a delete
+/// work.
+///
+/// `known` is true for a file that stayed out of the last sync
+/// (`Account::no_download`): it stays out until both versions are the same,
+/// so that no version overwrites the other one. `online_unchanged` compares
+/// the online file with the last sync (None: it was not in that sync).
+pub fn needs_download(
+    here: Here,
+    known: bool,
+    resync: bool,
+    online_unchanged: Option<bool>,
+) -> bool {
+    match here {
+        Here::Same => false,
+        _ if known => true,
+        // The user deleted the file: a normal bisync deletes it online. A
+        // resync never deletes: it downloads the file.
+        Here::Missing => resync || online_unchanged != Some(true),
+        // A resync keeps the newer version (`resyncMode`).
+        Here::Different { newer } if resync => !newer || online_unchanged == Some(false),
+        // An upload, when only the local file changed. Else a conflict: each
+        // computer gets both versions.
+        Here::Different { .. } => online_unchanged != Some(true),
+    }
+}
+
 /// True for an email: one "@" with text on both sides, with no white space,
 /// no control characters, and no colon (the separator of basic
 /// authentication).
@@ -94,6 +152,46 @@ mod tests {
         assert!(!is_blocked(
             "Invalid response status! Got 403, expected [200 206]"
         ));
+    }
+
+    #[test]
+    fn file_types_are_extensions_in_lower_case() {
+        assert_eq!(file_type("Docs/Setup.EXE").as_deref(), Some("exe"));
+        assert_eq!(file_type("a.tar.gz").as_deref(), Some("gz"));
+        for none in ["Docs.d/README", "name.", "a.{x}", ""] {
+            assert_eq!(file_type(none), None, "{none}");
+        }
+    }
+
+    #[test]
+    fn only_a_file_that_needs_a_download_stays_out_of_the_sync() {
+        let newer = Here::Different { newer: true };
+        let older = Here::Different { newer: false };
+        let normal = |here, online| needs_download(here, false, false, online);
+        assert!(normal(Here::Missing, None), "a new online file");
+        assert!(!normal(Here::Missing, Some(true)), "a local delete");
+        assert!(normal(Here::Missing, Some(false)), "deleted here, changed");
+        assert!(!normal(older, Some(true)), "a local change uploads");
+        assert!(
+            normal(newer, Some(false)),
+            "an online change, or a conflict"
+        );
+        assert!(normal(newer, None), "new on both sides");
+
+        let resync = |here, online| needs_download(here, false, true, online);
+        assert!(resync(Here::Missing, Some(true)), "a resync never deletes");
+        assert!(!resync(newer, Some(true)), "a local change uploads");
+        assert!(resync(older, Some(true)), "the online version wins");
+        assert!(resync(newer, Some(false)), "both changed");
+        assert!(!resync(newer, None), "the newer local version wins");
+
+        // A file that stayed out waits until both versions are the same.
+        for resync in [false, true] {
+            for here in [Here::Missing, newer, older] {
+                assert!(needs_download(here, true, resync, None));
+            }
+            assert!(!needs_download(Here::Same, true, resync, None));
+        }
     }
 
     #[test]

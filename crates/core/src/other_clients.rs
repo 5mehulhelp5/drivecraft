@@ -19,7 +19,9 @@ use std::path::{Path, PathBuf};
 ///   it), and `~/iCloudDrive` of the iCloud app for Windows;
 /// - the default folders of the MEGA app: `~/MEGA` and the older `~/MEGAsync`;
 /// - Nextcloud: the folders in `nextcloud.cfg` of the desktop client, and
-///   its default folder `~/Nextcloud`.
+///   its default folder `~/Nextcloud`;
+/// - Koofr: the folder `Koofr` on the desktop, which its app makes at the
+///   first start.
 pub fn folders(home: &Path) -> Vec<PathBuf> {
     let mut out = Vec::new();
     #[cfg(windows)]
@@ -47,6 +49,12 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
     }
     if cfg!(windows) {
         out.push(home.join("iCloudDrive"));
+    }
+    // The desktop can have another place or name (OneDrive on Windows, the
+    // language on Linux).
+    out.push(home.join("Desktop/Koofr"));
+    if let Some(desktop) = dirs::desktop_dir() {
+        out.push(desktop.join("Koofr"));
     }
     // The default folders of the apps of pCloud, kDrive, and Yandex Disk.
     for name in [
@@ -179,6 +187,12 @@ mod tests {
         if let Some(dir) = icloud {
             assert!(folders(&home).contains(&dir));
         }
+    }
+
+    #[test]
+    fn the_koofr_folder_on_the_desktop_is_a_client_folder() {
+        let home = PathBuf::from("/home/demo");
+        assert!(folders(&home).contains(&home.join("Desktop/Koofr")));
     }
 
     #[test]

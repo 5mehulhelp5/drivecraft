@@ -9,6 +9,7 @@
 //! without modification times (`computer_wins`), a resync lets the local
 //! copy win.
 
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::Path;
 
@@ -142,28 +143,66 @@ pub fn add_lines(file: &Path, lines: &[String]) -> std::io::Result<usize> {
 /// exist, or when DriveCraft cannot read the line: a name with a Go escape
 /// other than `\"` and `\\` is skipped.
 pub fn entry(file: &Path, path: &str) -> Option<(u64, jiff::Timestamp)> {
-    let text = fs::read_to_string(file).ok()?;
-    let key = crate::settings::nfc(path);
-    text.lines()
-        .filter(|l| !l.starts_with('#'))
-        .find_map(|line| {
-            let (fields, quoted) = line.split_once(" \"")?;
-            let name = unquote(quoted.strip_suffix('"')?)?;
-            if crate::settings::nfc(&name) != key {
-                return None;
-            }
-            let fields: Vec<&str> = fields.split_whitespace().collect();
-            let [flags, size, _hash, _id, time] = fields.as_slice() else {
-                return None;
-            };
-            if *flags != "-" {
-                return None;
-            }
-            // "2014-11-08T02:50:31.000000000+0000": jiff needs "+00:00".
-            let (stamp, offset) = time.split_at_checked(time.len().checked_sub(5)?)?;
-            let time = format!("{stamp}{}:{}", &offset[..3], &offset[3..]);
-            Some((size.parse().ok()?, time.parse().ok()?))
-        })
+    entries(file).remove(&crate::settings::nfc(path))
+}
+
+/// The size and modification time of each file in the bisync file list
+/// `file`, by the NFC form of its path. Empty when the list does not exist.
+/// It has the same limits as `entry`.
+pub fn entries(file: &Path) -> HashMap<String, (u64, jiff::Timestamp)> {
+    let text = fs::read_to_string(file).unwrap_or_default();
+    let mut out = HashMap::new();
+    for line in text.lines() {
+        if let (Some(path), Some(values)) = (line_path(line), line_values(line)) {
+            out.entry(path).or_insert(values);
+        }
+    }
+    out
+}
+
+/// The path of a line of a bisync file list, in the NFC form.
+fn line_path(line: &str) -> Option<String> {
+    if line.starts_with('#') {
+        return None;
+    }
+    let (_, quoted) = line.split_once(" \"")?;
+    Some(crate::settings::nfc(&unquote(quoted.strip_suffix('"')?)?))
+}
+
+/// The size and the modification time of a line of a bisync file list.
+fn line_values(line: &str) -> Option<(u64, jiff::Timestamp)> {
+    let (fields, _) = line.split_once(" \"")?;
+    let fields: Vec<&str> = fields.split_whitespace().collect();
+    let [flags, size, _hash, _id, time] = fields.as_slice() else {
+        return None;
+    };
+    if *flags != "-" {
+        return None;
+    }
+    // "2014-11-08T02:50:31.000000000+0000": jiff needs "+00:00".
+    let (stamp, offset) = time.split_at_checked(time.len().checked_sub(5)?)?;
+    let time = format!("{stamp}{}:{}", &offset[..3], &offset[3..]);
+    Some((size.parse().ok()?, time.parse().ok()?))
+}
+
+/// Removes the lines of `paths` (NFC) from the bisync file list `file`. A
+/// file that leaves the sync through `_filter` then does not count as a
+/// delete, so bisync does not stop at its limit (`--max-delete`). Remove the
+/// lines from both lists. Writes nothing when the list does not exist or has
+/// no such line.
+pub fn remove_lines(file: &Path, paths: &HashSet<String>) -> std::io::Result<()> {
+    let text = match fs::read_to_string(file) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        text => text?,
+    };
+    let kept: String = text
+        .split_inclusive('\n')
+        .filter(|line| line_path(line.trim_end()).is_none_or(|p| !paths.contains(&p)))
+        .collect();
+    if kept.len() != text.len() {
+        craft_atomic::atomic_write(file, kept.as_bytes())?;
+    }
+    Ok(())
 }
 
 /// The name of a Go-quoted name without its quotes: only `\"` and `\\`.
@@ -245,6 +284,31 @@ pub fn remove_listings(dir: &Path, session: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn lines_leave_a_list() {
+        let dir = std::env::temp_dir().join("drivecraft-remove-lines-test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("a.path1.lst");
+        let paths: HashSet<String> = ["Docs/Caf\u{e9}.html".to_string()].into();
+        remove_lines(&file, &paths).unwrap();
+        assert!(!file.exists(), "no list, no new file");
+
+        let line = |path: &str| listing_line(5, jiff::Timestamp::UNIX_EPOCH, path).unwrap();
+        let header = "# bisync listing v1 from 2026-12-21T00:00:00.000000000+0000";
+        let keep = line("Docs/a.txt");
+        // The list has the NFD form of the name.
+        let gone = line("Docs/Cafe\u{301}.html");
+        fs::write(&file, format!("{header}\n{keep}\n{gone}\n")).unwrap();
+        assert_eq!(entries(&file).len(), 2);
+        remove_lines(&file, &paths).unwrap();
+        assert_eq!(
+            fs::read_to_string(&file).unwrap(),
+            format!("{header}\n{keep}\n")
+        );
+        let _ = fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn listing_lines_match_the_format_of_rclone() {

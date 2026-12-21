@@ -115,9 +115,14 @@ pub struct Account {
     /// The files that cannot sync at all, and that the filter rules always
     /// exclude: macOS packages in iCloud Drive (for example GarageBand or
     /// Logic projects). iCloud lists a package as one file, but gives only
-    /// an archive of another size, so each sync would stop at it. Also the
-    /// files that Koofr does not let apps download (`koofr::is_blocked`).
+    /// an archive of another size, so each sync would stop at it.
     pub skipped_files: BTreeSet<String>,
+    /// The online files that Koofr does not let apps download
+    /// (`koofr::is_blocked`), and that the last sync skipped because it
+    /// needed that download. Uploads and deletes work, so the engine makes
+    /// this list again before each sync (`plan_no_download`). Its rules go in
+    /// `_filter`, not in the filter file: a change needs no resync.
+    pub no_download: BTreeSet<String>,
     /// The top-level folders that the provider does not let rclone read,
     /// for example the Personal Vault of OneDrive (issue #26). Each sync
     /// stopped at them. DriveCraft switched them off; the folder list shows
@@ -165,6 +170,7 @@ impl Default for Account {
             awaiting_selection: false,
             blocked_files: BTreeSet::new(),
             skipped_files: BTreeSet::new(),
+            no_download: BTreeSet::new(),
             unreadable: BTreeSet::new(),
             needs_sign_in: false,
             remote_user: String::new(),
@@ -839,6 +845,30 @@ impl Account {
         self.pending_unpin.retain(|p| !inside(p));
         self.needs_resync = true;
         true
+    }
+
+    /// The files under `folder` that are on this computer but do not sync,
+    /// because a rule excludes them: the online version cannot download.
+    /// Their local changes are perhaps only here.
+    pub fn local_files_not_in_sync(
+        &self,
+        folder: &str,
+        download_blocked_files: bool,
+    ) -> Vec<String> {
+        use crate::ondemand::{Local, local_kind};
+        let folder = nfc(folder);
+        let blocked = self
+            .blocked_files
+            .iter()
+            .filter(|_| !download_blocked_files);
+        self.no_download
+            .iter()
+            .chain(&self.skipped_files)
+            .chain(blocked)
+            .filter(|p| is_strictly_under(&nfc(p), &folder))
+            .filter(|p| matches!(local_kind(&self.local_dir, p), Local::File | Local::Other))
+            .cloned()
+            .collect()
     }
 
     /// True when the top-level or nested `folder` holds a file on this
@@ -1840,6 +1870,32 @@ mod tests {
             before,
             "no change without skipped files"
         );
+    }
+
+    #[test]
+    fn local_files_that_do_not_sync_are_found() {
+        let dir = std::env::temp_dir().join("drivecraft-not-in-sync-test");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("Docs")).unwrap();
+        fs::write(dir.join("Docs/page.html"), "edit").unwrap();
+        fs::write(dir.join("Docs/virus.zip"), "x").unwrap();
+        let mut s = settings(&["Docs"]);
+        s.local_dir = dir.clone();
+        s.no_download = ["Docs/page.html", "Docs/only-online.exe", "Docs2/a.html"]
+            .map(String::from)
+            .into();
+        s.blocked_files = ["Docs/virus.zip".to_string()].into();
+        assert_eq!(
+            s.local_files_not_in_sync("Docs", false),
+            ["Docs/page.html", "Docs/virus.zip"]
+        );
+        assert_eq!(s.local_files_not_in_sync("Docs", true), ["Docs/page.html"]);
+        assert!(s.local_files_not_in_sync("Docs2", false).is_empty());
+        assert!(
+            !s.filter_rules(false).contains("page.html"),
+            "its rule goes in `_filter`"
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
