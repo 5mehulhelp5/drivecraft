@@ -455,3 +455,9 @@ unit	{n} TB	{n} TB
 @plural	{n} conflict in {name}|{n} conflicts in {name}	{name} içinde {n} çakışma|{name} içinde {n} çakışma
 	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Bu dosyalar bu bilgisayarda ve çevrimiçinde değişti. DriveCraft siz birini seçene kadar tüm sürümleri tutar.
 	Resolve conflicts	Çakışmaları çöz
+	Folder for new accounts	Yeni hesapların klasörü
+	Each new account gets a folder in it. The folders of the current accounts stay where they are.	Her yeni hesap bunun içinde bir klasör alır. Mevcut hesapların klasörleri yerinde kalır.
+	Use default	Varsayılanı kullan
+	New accounts get a folder in {folder}.	Yeni hesaplar {folder} içinde bir klasör alır.
+	An account syncs {folder}. Select a folder that is not in the folder of an account.	{folder} klasörünü bir hesap eşitliyor. Bir hesabın klasöründe olmayan bir klasör seçin.
+	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} yok. Diskini bağlayın veya Ayarlar'da yeni hesaplar için başka bir klasör seçin.

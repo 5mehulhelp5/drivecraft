@@ -455,3 +455,9 @@ unit	{n} TB	{n} Tt
 @plural	{n} conflict in {name}|{n} conflicts in {name}	{n} ristiriita tilissä {name}|{n} ristiriitaa tilissä {name}
 	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Nämä tiedostot muuttuivat tällä tietokoneella ja verkossa. DriveCraft säilyttää kaikki versiot, kunnes valitset yhden.
 	Resolve conflicts	Ratkaise ristiriidat
+	Folder for new accounts	Uusien tilien kansio
+	Each new account gets a folder in it. The folders of the current accounts stay where they are.	Jokainen uusi tili saa kansion sen sisälle. Nykyisten tilien kansiot pysyvät paikallaan.
+	Use default	Käytä oletusta
+	New accounts get a folder in {folder}.	Uudet tilit saavat kansion kansioon {folder}.
+	An account syncs {folder}. Select a folder that is not in the folder of an account.	Tili synkronoi kansiota {folder}. Valitse kansio, joka ei ole tilin kansion sisällä.
+	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	Kansiota {folder} ei ole. Liitä sen levy, tai valitse uusille tileille toinen kansio asetuksissa.

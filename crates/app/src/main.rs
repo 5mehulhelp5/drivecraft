@@ -362,6 +362,15 @@ struct Syncing {
     current: Vec<Transfer>,
 }
 
+/// The folder that a folder dialog changes.
+#[derive(Clone, Debug, PartialEq)]
+enum FolderFor {
+    /// The local folder of the account with this id.
+    Account(String),
+    /// The parent folder of the folders of new accounts.
+    NewAccounts,
+}
+
 struct App {
     engine: EngineHandle,
     /// The downloads of placeholders that run now.
@@ -460,8 +469,8 @@ struct App {
     manage_autostart: bool,
     /// The state of the start at login that this run registered last.
     autostart_applied: Option<bool>,
-    /// The folder dialogs. Each request carries the id of its account.
-    dialogs: craft_dialogs::Dialogs<String>,
+    /// The folder dialogs. Each request says which folder it changes.
+    dialogs: craft_dialogs::Dialogs<FolderFor>,
 }
 
 impl App {
@@ -635,9 +644,32 @@ impl App {
             .map_or_else(|| id.to_string(), |a| a.name.clone())
     }
 
-    /// The answers of the folder dialog of "Change…" in the Account tab.
+    /// The answers of the folder dialogs of "Change…": in the Account tab,
+    /// and for the folder of new accounts in Settings.
     fn handle_dialogs(&mut self) {
-        for (id, answer) in self.dialogs.take_answers() {
+        for (target, answer) in self.dialogs.take_answers() {
+            let id = match target {
+                FolderFor::Account(id) => id,
+                FolderFor::NewAccounts => {
+                    match answer {
+                        craft_dialogs::Answer::Paths(paths) => {
+                            if let Some(dir) = paths.into_iter().next() {
+                                self.engine.send(Command::SetAccountsFolder(Some(dir)));
+                            }
+                        }
+                        craft_dialogs::Answer::Unavailable(error) => self.add_activity(
+                            EntryKind::Error,
+                            None,
+                            tf(
+                                "Cannot open the folder selection: {error}",
+                                &[("error", &error)],
+                            ),
+                        ),
+                        _ => {}
+                    }
+                    continue;
+                }
+            };
             match answer {
                 craft_dialogs::Answer::Paths(paths) => {
                     // The account can be gone, or have a new name, since the
@@ -969,10 +1001,11 @@ impl App {
             .unwrap_or(Status::UpToDate)
     }
 
-    /// The folder that "Open DriveCraft folder" opens: `~/DriveCraft`, or the
-    /// folder of the only account if it is somewhere else.
+    /// The folder that "Open DriveCraft folder" opens: the folder of new
+    /// accounts (`~/DriveCraft` by default), or the folder of the only
+    /// account if it is somewhere else.
     fn drive_folder(&self) -> Option<PathBuf> {
-        let root = dirs_home().map(|h| drivecraft_core::settings::accounts_root(&h))?;
+        let root = self.settings.as_ref()?.accounts_root(&dirs_home()?);
         match self.accounts() {
             [] => None,
             [only] if !only.local_dir.starts_with(&root) => Some(only.local_dir.clone()),
@@ -2044,6 +2077,18 @@ mod preview {
             });
             shoot("activity-syncing", busy, dark);
             shoot("settings", demo_app(Page::Settings), dark);
+            // A folder for new accounts on a second disk: "Use default"
+            // shows next to "Change…".
+            let mut custom_folder = demo_app(Page::Settings);
+            if let Some(s) = &mut custom_folder.settings {
+                s.accounts_folder = Some(PathBuf::from("/Volumes/Data/Cloud"));
+            }
+            shoot_sized(
+                "settings-accounts-folder-narrow",
+                custom_folder,
+                dark,
+                780.0,
+            );
             let mut welcome = demo_app(Page::Overview);
             if let Some(s) = &mut welcome.settings {
                 s.accounts.clear();

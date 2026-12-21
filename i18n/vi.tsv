@@ -455,3 +455,9 @@ unit	{n} TB	{n} TB
 @plural	{n} conflict in {name}|{n} conflicts in {name}	{n} xung đột trong {name}
 	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Các tệp này đã thay đổi trên máy tính này và trực tuyến. DriveCraft giữ tất cả các phiên bản cho đến khi bạn chọn một bản.
 	Resolve conflicts	Giải quyết xung đột
+	Folder for new accounts	Thư mục cho tài khoản mới
+	Each new account gets a folder in it. The folders of the current accounts stay where they are.	Mỗi tài khoản mới nhận một thư mục bên trong nó. Thư mục của các tài khoản hiện có vẫn ở nguyên chỗ.
+	Use default	Dùng mặc định
+	New accounts get a folder in {folder}.	Tài khoản mới nhận một thư mục trong {folder}.
+	An account syncs {folder}. Select a folder that is not in the folder of an account.	Một tài khoản đang đồng bộ {folder}. Chọn một thư mục không nằm trong thư mục của tài khoản.
+	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} không tồn tại. Hãy kết nối ổ đĩa của nó, hoặc chọn thư mục khác cho tài khoản mới trong Cài đặt.

@@ -455,3 +455,9 @@ unit	{n} TB	{n} TB
 @plural	{n} conflict in {name}|{n} conflicts in {name}	{n} conflitto in {name}|{n} conflitti in {name}
 	These files changed on this computer and online. DriveCraft kept all versions until you choose one.	Questi file sono stati modificati su questo computer e online. DriveCraft mantiene tutte le versioni finché non ne scegli una.
 	Resolve conflicts	Risolvi i conflitti
+	Folder for new accounts	Cartella per i nuovi account
+	Each new account gets a folder in it. The folders of the current accounts stay where they are.	Ogni nuovo account riceve una cartella al suo interno. Le cartelle degli account attuali restano dove sono.
+	Use default	Usa predefinita
+	New accounts get a folder in {folder}.	I nuovi account ricevono una cartella in {folder}.
+	An account syncs {folder}. Select a folder that is not in the folder of an account.	Un account sincronizza {folder}. Seleziona una cartella che non si trova nella cartella di un account.
+	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} non esiste. Collega il suo disco, oppure seleziona un'altra cartella per i nuovi account in Impostazioni.

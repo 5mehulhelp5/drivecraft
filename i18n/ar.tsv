@@ -455,3 +455,9 @@ unit	{n} GB	{n} ج.ب
 unit	{n} KB	{n} ك.ب
 unit	{n} MB	{n} م.ب
 unit	{n} TB	{n} ت.ب
+	Folder for new accounts	مجلد الحسابات الجديدة
+	Each new account gets a folder in it. The folders of the current accounts stay where they are.	يحصل كل حساب جديد على مجلد بداخله. تبقى مجلدات الحسابات الحالية في مكانها.
+	Use default	استخدام الافتراضي
+	New accounts get a folder in {folder}.	تحصل الحسابات الجديدة على مجلد في {folder}.
+	An account syncs {folder}. Select a folder that is not in the folder of an account.	يزامن حساب {folder}. اختر مجلداً ليس داخل مجلد حساب.
+	{folder} does not exist. Connect its disk, or select a different folder for new accounts in Settings.	{folder} غير موجود. صِل القرص الخاص به، أو اختر مجلداً آخر للحسابات الجديدة في الإعدادات.
