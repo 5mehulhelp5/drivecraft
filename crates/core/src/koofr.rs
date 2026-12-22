@@ -58,6 +58,13 @@ pub fn file_type(path: &str) -> Option<String> {
         .then(|| extension.to_lowercase())
 }
 
+/// The key of a path for the results of the type tests: its file type. A file
+/// without a type has its own key, with a "/" at the start, so that it is
+/// never the same as a type.
+pub fn type_key(path: &str) -> String {
+    file_type(path).unwrap_or_else(|| format!("/{path}"))
+}
+
 /// The local version of an online file, for `needs_download`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Here {

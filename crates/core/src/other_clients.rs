@@ -52,7 +52,7 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
     }
     // Only a folder that exists: `check_local_dir` refuses the folders around
     // it too, and the desktop is a correct folder for an account.
-    out.extend(koofr_folders(home).into_iter().filter(|dir| dir.exists()));
+    out.extend(koofr_folders(home).into_iter().filter(|dir| dir.is_dir()));
     // The default folders of the apps of pCloud, kDrive, and Yandex Disk.
     for name in [
         "pCloud Drive",
@@ -214,6 +214,12 @@ mod tests {
             crate::settings::new_account_dir(&desktop, "Koofr", &koofr_folders(&home)),
             desktop.join("Koofr 2")
         );
+
+        // A file with this name is not the folder of the app.
+        fs::write(&koofr, "text").unwrap();
+        assert!(!folders(&home).contains(&koofr), "a file");
+        assert!(check(&desktop).is_ok(), "a file on the desktop");
+        fs::remove_file(&koofr).unwrap();
 
         fs::create_dir_all(&koofr).unwrap();
         assert!(folders(&home).contains(&koofr));

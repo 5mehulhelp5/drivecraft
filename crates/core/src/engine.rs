@@ -572,7 +572,7 @@ struct Engine {
     /// When rclone stopped by itself, in the last `RCLONE_EXIT_WINDOW`.
     rclone_exits: Vec<Instant>,
     /// The result of the test of each file type (`koofr::refusal`), by the
-    /// account and the type. DriveCraft tests a type once after each start.
+    /// account and the type (`koofr::type_key`). DriveCraft tests a type once after each start.
     refused_types: HashMap<(String, String), bool>,
     /// True when this install checks for updates (`update::wanted`).
     update_wanted: bool,
@@ -5125,7 +5125,11 @@ impl Engine {
                 "opt": { "recurse": true, "filesOnly": true, "showHash": true },
                 "_filter": {
                     "IgnoreCase": true,
-                    "FilterRule": no_download_list_rules(a, ondemand_rules),
+                    "FilterRule": no_download_list_rules(
+                        a,
+                        &learned_types(&self.refused_types, &a.id),
+                        ondemand_rules,
+                    ),
                 },
             }),
         )?;
@@ -5272,7 +5276,7 @@ impl Engine {
     /// plan can have other rules. Any other error tells nothing about the
     /// type: the caller must not download, exclude, or free the file.
     fn download_refused(&mut self, a: &Account, path: &str) -> Result<bool> {
-        let kind = koofr::file_type(path).unwrap_or_else(|| path.to_string());
+        let kind = koofr::type_key(path);
         let key = (a.id.clone(), kind);
         if let Some(refused) = self.refused_types.get(&key) {
             return Ok(*refused);
@@ -5645,7 +5649,7 @@ impl Engine {
             } else if account.provider == "koofr" && koofr::is_blocked(&err) {
                 // A type that `plan_no_download` does not know yet. It knows
                 // the type from now on, and excludes the file.
-                let kind = koofr::file_type(&name).unwrap_or_else(|| name.clone());
+                let kind = koofr::type_key(&name);
                 let new_type = self.refused_types.insert((id.clone(), kind), true) != Some(true);
                 if account.no_download.insert(name.clone()) || new_type {
                     sync.newly_blocked += 1;
@@ -5950,12 +5954,26 @@ fn move_to_trash(path: &Path) -> Result<()> {
 }
 
 /// The file types that Koofr perhaps does not let apps download: the types
-/// that DriveCraft knows, and the types of the files that a sync skipped.
-fn no_download_types(a: &Account) -> std::collections::BTreeSet<String> {
+/// that DriveCraft knows, the types of the files that a sync skipped, and
+/// `learned` (from `learned_types`).
+fn no_download_types(a: &Account, learned: &[String]) -> std::collections::BTreeSet<String> {
     koofr::BLOCKED_TYPES
         .iter()
         .map(|kind| kind.to_string())
         .chain(a.no_download.iter().filter_map(|p| koofr::file_type(p)))
+        .chain(learned.iter().cloned())
+        .collect()
+}
+
+/// The file types that Koofr refused for the account `id` since the start.
+/// They stay in the list of `Engine::plan_no_download` also when no skipped
+/// file has the type any more: else the next online file of the type stops a
+/// sync. The key of a file without a type is a path, not a type.
+fn learned_types(refused: &HashMap<(String, String), bool>, id: &str) -> Vec<String> {
+    refused
+        .iter()
+        .filter(|((account, kind), refused)| **refused && account == id && !kind.starts_with('/'))
+        .map(|((_, kind), _)| kind.clone())
         .collect()
 }
 
@@ -5973,8 +5991,12 @@ fn exact_rules(path: &str) -> Vec<String> {
 /// `no_download_types` and the files of the last list, in the root and in the
 /// folders that sync, without the placeholders. rclone does not read the
 /// other folders.
-fn no_download_list_rules(a: &Account, ondemand_rules: &[String]) -> Vec<String> {
-    let types: Vec<String> = no_download_types(a).into_iter().collect();
+fn no_download_list_rules(
+    a: &Account,
+    learned: &[String],
+    ondemand_rules: &[String],
+) -> Vec<String> {
+    let types: Vec<String> = no_download_types(a, learned).into_iter().collect();
     let types = types.join(",");
     let mut rules: Vec<String> = ondemand_rules.iter().map(|r| format!("- {r}")).collect();
     for path in &a.no_download {
@@ -6867,7 +6889,7 @@ mod tests {
             no_download: ["Docs [1]/new.XYZ".to_string()].into(),
             ..Account::default()
         };
-        let rules = no_download_list_rules(&a, &["/Web/old/**".to_string()]);
+        let rules = no_download_list_rules(&a, &[], &["/Web/old/**".to_string()]);
         assert_eq!(rules.first().unwrap(), "- /Web/old/**");
         assert_eq!(rules.last().unwrap(), "- **");
         let has = |start: &str| {
@@ -6879,6 +6901,33 @@ mod tests {
         assert!(has("+ /Docs \\[1\\]/**.{"));
         assert!(has("+ /Web/**.{"));
         assert!(rules.contains(&"+ /Docs \\[1\\]/new.XYZ".to_string()));
+    }
+
+    #[test]
+    fn a_type_that_koofr_refused_stays_in_the_list() {
+        let key = |id: &str, path: &str| (id.to_string(), koofr::type_key(path));
+        let refused = HashMap::from([
+            (key("koofr", "Docs/tool.ZZZ"), true),
+            (key("koofr", "Docs/works.bin"), false),
+            (key("koofr", "makefile"), true),
+            (key("koofr2", "other.yyy"), true),
+        ]);
+        let learned = learned_types(&refused, "koofr");
+        assert_eq!(learned, ["zzz"]);
+        // No skipped file has the type any more.
+        let a = Account {
+            pinned: ["Docs".to_string()].into(),
+            ..Account::default()
+        };
+        let rules = no_download_list_rules(&a, &learned, &[]);
+        for start in ["+ /*.{", "+ /Docs/**.{"] {
+            assert!(
+                rules
+                    .iter()
+                    .any(|r| r.starts_with(start) && r.contains("zzz")),
+                "{rules:?}"
+            );
+        }
     }
 
     #[test]
