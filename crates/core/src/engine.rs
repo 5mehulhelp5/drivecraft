@@ -571,10 +571,10 @@ struct Engine {
     lost_drives: HashMap<String, Vec<(&'static str, String)>>,
     /// When rclone stopped by itself, in the last `RCLONE_EXIT_WINDOW`.
     rclone_exits: Vec<Instant>,
-    /// True for each file type of an account that Koofr refuses to download
-    /// (`download_refused`), by the account and the type. DriveCraft tests a
-    /// type once after each start.
-    refused_types: HashMap<(String, String), bool>,
+    /// The result of the test of each file type (`koofr::refusal`), by the
+    /// account and the type. DriveCraft tests a type once after each start.
+    /// None is a test with another error: the next sync tests it again.
+    refused_types: HashMap<(String, String), Option<bool>>,
     /// True when this install checks for updates (`update::wanted`).
     update_wanted: bool,
     last_update_check: Option<Instant>,
@@ -5096,6 +5096,7 @@ impl Engine {
         if a.provider != "koofr" {
             return Ok(Vec::new());
         }
+        self.refused_types.retain(|_, refused| refused.is_some());
         let v = self.rc.call(
             "operations/list",
             json!({
@@ -5220,13 +5221,13 @@ impl Engine {
     /// True when Koofr does not let DriveCraft download files of the type of
     /// `path`, an online file. It reads the first byte of the file, once for
     /// each type after each start: the types are not documented, and another
-    /// plan can have other rules. Any other error counts as a refusal: the
-    /// file then stays where it is.
+    /// plan can have other rules. Any other error counts as a refusal for
+    /// this sync only: the file then stays where it is.
     fn download_refused(&mut self, a: &Account, path: &str) -> bool {
         let kind = koofr::file_type(path).unwrap_or_else(|| path.to_string());
         let key = (a.id.clone(), kind);
         if let Some(refused) = self.refused_types.get(&key) {
-            return *refused;
+            return refused.unwrap_or(true);
         }
         let read = rclone_command(&self.binary)
             .arg("cat")
@@ -5239,11 +5240,13 @@ impl Engine {
             .args(["--contimeout", "10s", "--timeout", "20s"])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-        let refused = !read.is_ok_and(|status| status.success());
+            .stderr(Stdio::piped())
+            .output();
+        let refused = read.ok().and_then(|out| {
+            koofr::refusal(out.status.success(), &String::from_utf8_lossy(&out.stderr))
+        });
         self.refused_types.insert(key, refused);
-        refused
+        refused.unwrap_or(true)
     }
 
     fn poll_job(&mut self) {
@@ -5586,7 +5589,8 @@ impl Engine {
                 // A type that `plan_no_download` does not know yet. It knows
                 // the type from now on, and excludes the file.
                 let kind = koofr::file_type(&name).unwrap_or_else(|| name.clone());
-                let new_type = self.refused_types.insert((id.clone(), kind), true) != Some(true);
+                let new_type =
+                    self.refused_types.insert((id.clone(), kind), Some(true)) != Some(Some(true));
                 if account.no_download.insert(name.clone()) || new_type {
                     sync.newly_blocked += 1;
                     settings_changed = true;

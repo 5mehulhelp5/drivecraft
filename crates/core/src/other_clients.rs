@@ -52,10 +52,15 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
     }
     // The desktop can have another place or name (OneDrive on Windows, the
     // language on Linux).
-    out.push(home.join("Desktop/Koofr"));
-    if let Some(desktop) = dirs::desktop_dir() {
-        out.push(desktop.join("Koofr"));
-    }
+    // Only a folder that exists: `check_local_dir` refuses the folders around
+    // it too, and the desktop is a correct folder for an account.
+    out.extend(
+        [Some(home.join("Desktop")), dirs::desktop_dir()]
+            .into_iter()
+            .flatten()
+            .map(|desktop| desktop.join("Koofr"))
+            .filter(|dir| dir.exists()),
+    );
     // The default folders of the apps of pCloud, kDrive, and Yandex Disk.
     for name in [
         "pCloud Drive",
@@ -191,8 +196,20 @@ mod tests {
 
     #[test]
     fn the_koofr_folder_on_the_desktop_is_a_client_folder() {
-        let home = PathBuf::from("/home/demo");
-        assert!(folders(&home).contains(&home.join("Desktop/Koofr")));
+        let home = std::env::temp_dir().join("drivecraft-koofr-client-test");
+        let _ = fs::remove_dir_all(&home);
+        let desktop = home.join("Desktop");
+        fs::create_dir_all(&desktop).unwrap();
+        let koofr = desktop.join("Koofr");
+        assert!(!folders(&home).contains(&koofr), "no Koofr app");
+        let check = |dir: &Path| crate::settings::check_local_dir(dir, &home, &[]);
+        assert!(check(&desktop).is_ok(), "the desktop is a correct folder");
+
+        fs::create_dir_all(&koofr).unwrap();
+        assert!(folders(&home).contains(&koofr));
+        assert!(check(&koofr).is_err());
+        assert!(check(&desktop).is_err(), "the folder around it");
+        let _ = fs::remove_dir_all(&home);
     }
 
     #[test]

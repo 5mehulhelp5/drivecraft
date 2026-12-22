@@ -271,7 +271,7 @@ DriveCraft refuses a folder that a different cloud app syncs, because two apps t
 - macOS and Windows: `~/Box` (Box Drive) and `~/Google Drive` (the old Google app).
 - All systems: `~/pCloud Drive`, `~/kDrive`, and `~/Yandex.Disk`, the default folders of these apps.
 - iCloud Drive: `~/Library/Mobile Documents` on macOS, and `~/iCloudDrive` of the iCloud app for Windows.
-- All systems: the folder `Koofr` on the desktop, which the Koofr app makes.
+- All systems: the folder `Koofr` on the desktop, if it exists. The Koofr app makes it.
 - All systems: `~/MEGA` and `~/MEGAsync`, the folders of the MEGA app.
 - All systems: the folders of the Nextcloud desktop app (from its `nextcloud.cfg`), and `~/Nextcloud`.
 

@@ -29,6 +29,18 @@ pub fn is_blocked(error: &str) -> bool {
     error.contains("\"FileBlocked\"")
 }
 
+/// The result of a test download (`Engine::download_refused`): Some(true) when
+/// Koofr refuses the type of the file, Some(false) when the download works.
+/// None for another error, for example no connection: it tells nothing about
+/// the type. `error` is the error output of rclone.
+pub fn refusal(success: bool, error: &str) -> Option<bool> {
+    if success {
+        Some(false)
+    } else {
+        is_blocked(error).then_some(true)
+    }
+}
+
 /// The file types that Koofr does not let apps download (see `is_blocked`).
 /// Koofr does not document them, and another plan can have other rules, so
 /// `Engine::download_refused` tests a type before DriveCraft relies on it.
@@ -152,6 +164,19 @@ mod tests {
         assert!(!is_blocked(
             "Invalid response status! Got 403, expected [200 206]"
         ));
+    }
+
+    #[test]
+    fn only_a_confirmed_refusal_counts() {
+        assert_eq!(refusal(true, ""), Some(false));
+        assert_eq!(
+            refusal(
+                false,
+                "Got 403, content: {\"error\":{\"code\":\"FileBlocked\"}}"
+            ),
+            Some(true)
+        );
+        assert_eq!(refusal(false, "dial tcp: i/o timeout"), None);
     }
 
     #[test]
