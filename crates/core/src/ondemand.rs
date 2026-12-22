@@ -651,6 +651,81 @@ pub fn bisync_refuses_deletes(last: &HashSet<String>, here: &HashSet<String>) ->
     gone > 0 && (here.is_empty() || gone * 2 >= last.len())
 }
 
+/// The size and the modification time of a file.
+pub type SizeTime = (u64, jiff::Timestamp);
+
+/// What a file needs before a resync that replaces a refused bisync (`before_resync`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BeforeResync {
+    /// The resync does the correct thing.
+    Nothing,
+    /// The local file needs a conflict name: the resync would overwrite a
+    /// version that is only on one side.
+    KeepBoth,
+    /// Both versions changed to the same size and time. Only the content
+    /// tells if they are the same: a resync does not compare it.
+    CompareContent,
+    /// A resync is not safe.
+    Stop,
+}
+
+/// True when two times differ by at most one second, the largest precision of
+/// the providers that keep modification times.
+pub fn same_second(a: jiff::Timestamp, b: jiff::Timestamp) -> bool {
+    a.as_nanosecond().abs_diff(b.as_nanosecond()) <= 1_000_000_000
+}
+
+/// True when two versions are the same for bisync.
+pub fn same_size_time(a: SizeTime, b: SizeTime) -> bool {
+    a.0 == b.0 && same_second(a.1, b.1)
+}
+
+/// True when a local file changed since its line in the list of bisync. Some
+/// disks cut the time down, so only a later time is always a change.
+pub fn changed_here(here: SizeTime, last: SizeTime) -> bool {
+    here.1 > last.1 || !same_size_time(here, last)
+}
+
+/// What one file needs before a resync that replaces a refused bisync. The
+/// newer version wins in a resync (`resyncMode`). When the changed version is
+/// not the newer one, or when both versions changed and are not the same, the
+/// file needs a conflict name. `here` and `online` are the versions now,
+/// `last_here` and `last_online` are the versions in the lists of bisync.
+///
+/// With `computer_wins`, the local version always wins in a resync, and the
+/// provider has no modification times: a new size online is never safe, and
+/// an online change that keeps the size does not show.
+pub fn before_resync(
+    here: SizeTime,
+    last_here: SizeTime,
+    online: SizeTime,
+    last_online: SizeTime,
+    computer_wins: bool,
+) -> BeforeResync {
+    if computer_wins {
+        return if online.0 == last_online.0 {
+            BeforeResync::Nothing
+        } else {
+            BeforeResync::Stop
+        };
+    }
+    let newer = |a: SizeTime, b: SizeTime| a.1 > b.1 && !same_second(a.1, b.1);
+    let changed_here = changed_here(here, last_here);
+    let changed_online = !same_size_time(online, last_online);
+    let safe = match (changed_here, changed_online) {
+        (false, false) => true,
+        (true, false) => newer(here, online),
+        (false, true) => newer(online, here),
+        (true, true) if same_size_time(here, online) => return BeforeResync::CompareContent,
+        (true, true) => false,
+    };
+    if safe {
+        BeforeResync::Nothing
+    } else {
+        BeforeResync::KeepBoth
+    }
+}
+
 /// What is at `path` in `local_dir`, in the NFC or the NFD form of its name.
 /// A link on the path gives `Local::Other`: DriveCraft does not follow it.
 pub fn local_kind(local_dir: &Path, path: &str) -> Local {
@@ -1144,6 +1219,51 @@ pub fn relative(local_dir: &Path, file: &Path) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_resync_after_all_files_changed_loses_no_version() {
+        use BeforeResync::{CompareContent, KeepBoth, Nothing, Stop};
+        let v = |size, second| (size, jiff::Timestamp::from_second(second).unwrap());
+        let last = v(4, 100);
+        let check = |here, online| before_resync(here, last, online, last, false);
+        assert_eq!(check(v(9, 200), last), Nothing, "a local change uploads");
+        assert_eq!(
+            check(last, v(9, 200)),
+            Nothing,
+            "an online change downloads"
+        );
+        assert_eq!(check(v(9, 50), last), KeepBoth, "an older local file");
+        assert_eq!(check(last, v(9, 50)), KeepBoth, "an older online file");
+        assert_eq!(check(v(9, 200), v(8, 300)), KeepBoth, "both changed");
+        assert_eq!(
+            check(v(9, 200), v(9, 200)),
+            CompareContent,
+            "the same change"
+        );
+        assert_eq!(check(v(9, 100), last), KeepBoth, "the same time");
+        assert_eq!(check(last, v(9, 101)), KeepBoth, "the times are too close");
+        assert_eq!(
+            check(v(4, 99), v(9, 300)),
+            Nothing,
+            "a disk that cuts the time down"
+        );
+        assert_eq!(
+            check(v(4, 98), v(9, 300)),
+            KeepBoth,
+            "2 seconds is a change"
+        );
+        let soon = (4, jiff::Timestamp::from_millisecond(100_500).unwrap());
+        assert_eq!(
+            check(soon, v(9, 300)),
+            KeepBoth,
+            "an edit in the same second"
+        );
+
+        let mega = |here, online| before_resync(here, last, online, last, true);
+        assert_eq!(mega(v(9, 200), v(4, 900)), Nothing, "no usable online time");
+        assert_eq!(mega(last, v(9, 200)), Stop, "the old local file would win");
+        assert_eq!(mega(v(9, 200), v(8, 300)), Stop, "both changed");
+    }
 
     #[test]
     fn bisync_refuses_many_deletes() {
