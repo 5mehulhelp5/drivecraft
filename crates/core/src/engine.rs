@@ -3543,7 +3543,10 @@ impl Engine {
     /// state, whose rules the sync uses. A state file that DriveCraft cannot
     /// read stops the sync: without the rules, bisync would download all
     /// files.
-    fn refresh_placeholders(&mut self, a: &Account) -> Result<OnDemand> {
+    ///
+    /// The second value is true when this sync must be a resync, because all
+    /// files changed (`all_files_changed`).
+    fn refresh_placeholders(&mut self, a: &Account) -> Result<(OnDemand, bool)> {
         let file = OnDemand::file(&a.id);
         let mut state = OnDemand::load(&file)
             .with_context(|| t("cannot read the list of the files that are only online"))?;
@@ -3553,7 +3556,7 @@ impl Engine {
                 state = OnDemand::default();
                 state.save(&file)?;
             }
-            return Ok(state);
+            return Ok((state, false));
         }
         state.keep_roots(&roots);
         let found = state.detect(&a.local_dir, &roots);
@@ -3595,9 +3598,15 @@ impl Engine {
             .cloned()
             .collect();
         let here: HashSet<String> = take_files(&a).files.keys().map(|p| nfc(p)).collect();
-        if ondemand::bisync_refuses_deletes(&last, &here) {
+        let all_changed = self.all_files_changed(&a);
+        // A resync brings deleted files back, so they go first.
+        let gone = last.difference(&here).next().is_some();
+        if ondemand::bisync_refuses_deletes(&last, &here) || (all_changed.is_some() && gone) {
             self.delete_without_bisync(&a, &mut state, &last, &here, &mut was_local);
             state.save(&file)?;
+        }
+        if let Some(conflicts) = &all_changed {
+            self.keep_both_versions(&a, conflicts)?;
         }
         let a = self.settings.account(&a.id).cloned().unwrap_or(a);
         // The deletes that wait for the answer of the user keep their state:
@@ -3678,7 +3687,7 @@ impl Engine {
         }
         state.record_ids(&a.local_dir, &a.ondemand_roots());
         state.save(&file)?;
-        Ok(state)
+        Ok((state, all_changed.is_some()))
     }
 
     /// The files (NFC) that were on this computer after the last successful
@@ -3690,6 +3699,122 @@ impl Engine {
             .filter(|s| s.matches(&a.id, &a.local_dir))
             .map(|s| s.files.keys().map(|p| nfc(p)).collect())
             .unwrap_or_default()
+    }
+
+    /// bisync stops when all listed files changed on one side ("all files
+    /// were changed"), and so does each later sync. With files on demand, one
+    /// opened file that the user changes is enough. Returns None when that is
+    /// not the case. Else this sync must be a resync, and the files in the
+    /// result (NFC) need a conflict name first (`ondemand::before_resync`).
+    ///
+    /// Only for `DELETE_LIMIT` listed files, all in the folders on demand:
+    /// when more files change at once, the stop of bisync protects them. Any
+    /// doubt (an error, a file that DriveCraft cannot read) gives None too.
+    fn all_files_changed(&self, a: &Account) -> Option<Vec<String>> {
+        let dir = Settings::bisync_dir();
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        if crate::listings::locked(&dir, &session) {
+            return None;
+        }
+        let list =
+            |side: &str| crate::listings::entries(&dir.join(format!("{session}.{side}.lst")));
+        let (listed_here, listed_online) = (list("path1"), list("path2"));
+        if listed_here.is_empty()
+            || listed_here.len() > DELETE_LIMIT
+            || !listed_here.keys().all(|p| a.in_ondemand_area(p))
+        {
+            return None;
+        }
+        // The online versions. An error stops the check.
+        let online_version = |path: &str| -> Option<Option<ondemand::Version>> {
+            let v = self
+                .rc
+                .call(
+                    "operations/stat",
+                    json!({ "fs": a.remote_fs(), "remote": path, "opt": { "filesOnly": true } }),
+                )
+                .ok()?;
+            let item = &v["item"];
+            if item.is_null() {
+                return Some(None);
+            }
+            Some(Some((
+                item["Size"].as_u64()?,
+                item["ModTime"].as_str()?.parse().ok()?,
+            )))
+        };
+        let mut same_here = false;
+        let mut here = Vec::new();
+        for (path, last) in &listed_here {
+            let Some(stamp) = ondemand::stamp(&a.local_dir, path) else {
+                continue;
+            };
+            let time = jiff::Timestamp::try_from(stamp.modified?).ok()?;
+            same_here |= ondemand::same_version((stamp.len, time), *last);
+            here.push((path, (stamp.len, time), *last));
+        }
+        if here.is_empty() {
+            return None; // Only deletes: `bisync_refuses_deletes`.
+        }
+        let mut same_online = false;
+        let mut online = HashMap::new();
+        for (path, last) in &listed_online {
+            if let Some(version) = online_version(path)? {
+                same_online |= ondemand::same_version(version, *last);
+                online.insert(path, (version, *last));
+            }
+            // The usual case: one request for each sync.
+            if same_here && same_online {
+                return None;
+            }
+        }
+        if online.is_empty() {
+            return None; // All files are deleted online: bisync stops.
+        }
+        let computer_wins =
+            crate::providers::provider(&a.provider).is_some_and(|p| p.computer_wins);
+        let mut conflicts = Vec::new();
+        for (path, version, last) in here {
+            // Deleted online: the resync uploads the file again.
+            let Some((online, last_online)) = online.get(path) else {
+                continue;
+            };
+            match ondemand::before_resync(version, last, *online, *last_online, computer_wins) {
+                ondemand::BeforeResync::Nothing => {}
+                ondemand::BeforeResync::KeepBoth => conflicts.push(path.clone()),
+                ondemand::BeforeResync::Stop => return None,
+            }
+        }
+        conflicts.sort();
+        Some(conflicts)
+    }
+
+    /// Gives the local version of each file a conflict name. The resync then
+    /// uploads it, and downloads the online version. First the files leave
+    /// the lists of the last sync: if this sync fails, the next one must not
+    /// take the missing name as a delete.
+    fn keep_both_versions(&mut self, a: &Account, paths: &[String]) -> Result<()> {
+        if paths.is_empty() {
+            return Ok(());
+        }
+        let keys: HashSet<String> = paths.iter().cloned().collect();
+        if let Some(files) = self
+            .runtimes
+            .get_mut(&a.id)
+            .and_then(|r| r.last_files.as_mut())
+        {
+            files.files.retain(|p, _| !keys.contains(&nfc(p)));
+            files.save(&Settings::snapshot_file(&a.id))?;
+        }
+        let session = session_name(&a.local_dir, &a.remote_fs());
+        for side in ["path1", "path2"] {
+            let list = Settings::bisync_dir().join(format!("{session}.{side}.lst"));
+            crate::listings::remove_lines(&list, &keys)?;
+        }
+        for path in paths {
+            ondemand::conflict_rename(&a.local_dir, path)?;
+        }
+        Ok(())
     }
 
     /// True when this account has only placeholders, or had only placeholders
@@ -4934,8 +5059,9 @@ impl Engine {
         }
         // The placeholders change before the sync, and their rules go in
         // `_filter`: bisync does not compare them with the last resync.
-        let ondemand_rules = self.refresh_placeholders(&a)?.exclude_rules();
-        let resync = resync || self.only_placeholders(&a);
+        let (state, all_changed) = self.refresh_placeholders(&a)?;
+        let ondemand_rules = state.exclude_rules();
+        let resync = resync || all_changed || self.only_placeholders(&a);
         let rules = a.filter_rules(self.settings.download_blocked_files);
         let filters = Settings::filters_file(&id);
         craft_atomic::atomic_write(&filters, rules.as_bytes())?;
