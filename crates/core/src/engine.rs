@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use crate::conflicts::{self, Conflict};
 use crate::i18n::{later, t, tf, tn, tnf};
 use crate::koofr::{self, Here};
-use crate::listings::{move_old_listings, remove_listings, session_name};
+use crate::listings::{fold, move_old_listings, remove_listings, session_name};
 use crate::nextcloud::Login;
 use crate::ondemand::{self, Change, Found, Listed, Local, OnDemand, Placeholder};
 use crate::providers::{Provider, SignIn, provider_label, provider_of_remote};
@@ -573,8 +573,7 @@ struct Engine {
     rclone_exits: Vec<Instant>,
     /// The result of the test of each file type (`koofr::refusal`), by the
     /// account and the type. DriveCraft tests a type once after each start.
-    /// None is a test with another error: the next sync tests it again.
-    refused_types: HashMap<(String, String), Option<bool>>,
+    refused_types: HashMap<(String, String), bool>,
     /// True when this install checks for updates (`update::wanted`).
     update_wanted: bool,
     last_update_check: Option<Instant>,
@@ -2941,7 +2940,10 @@ impl Engine {
         if self.settings.accounts_folder.is_some() {
             check_accounts_folder(&root, &home(), &taken)?;
         }
-        let local_dir = new_account_dir(&root, &name, &taken);
+        // Not the folder of the Koofr app, also when it does not exist.
+        let mut in_use = taken.clone();
+        in_use.extend(crate::other_clients::koofr_folders(&home()));
+        let local_dir = new_account_dir(&root, &name, &in_use);
         check_local_dir(&local_dir, &home(), &taken)?;
         let mut account = Account {
             id: id.clone(),
@@ -3163,6 +3165,15 @@ impl Engine {
                      computer, and the sign-out window did not show them: {folders}. Sign out \
                      again to see them.",
                     &[("name", &account.name), ("folders", &unseen.join(", "))]
+                ));
+            }
+            // The last sync succeeds also when it skips files.
+            if let Some(file) = self.change_only_here(&account, "") {
+                bail!(tf(
+                    "DriveCraft did not sign out of \"{name}\", because \"{file}\" does not sync \
+                     and is not the same as the online file. Move this file to a different \
+                     folder, then sign out again.",
+                    &[("name", &account.name), ("file", &file)]
                 ));
             }
             move_to_trash(&account.local_dir).with_context(|| {
@@ -4545,18 +4556,19 @@ impl Engine {
             let Some(stamp) = ondemand::stamp(&a.local_dir, local) else {
                 continue;
             };
-            match self.same_online(&a, local, stamp) {
-                Ok(true)
-                    if a.provider == "koofr"
-                        && no_download_types(&a)
-                            .iter()
-                            .any(|kind| koofr::file_type(local).as_ref() == Some(kind))
-                        && self.download_refused(&a, local) =>
-                {
-                    no_download += 1;
-                }
-                Ok(true) => candidates.push((local.clone(), stamp)),
-                Ok(false) => kept += 1,
+            // Koofr does not document the types that it refuses, so DriveCraft
+            // tests each type. It looks only at the extension.
+            let test = a.provider == "koofr" && koofr::file_type(local).is_some();
+            let refused = match self.same_online(&a, local, stamp) {
+                Ok(true) if test => self.download_refused(&a, local).map(Some),
+                Ok(true) => Ok(Some(false)),
+                Ok(false) => Ok(None),
+                Err(e) => Err(e),
+            };
+            match refused {
+                Ok(Some(true)) => no_download += 1,
+                Ok(Some(false)) => candidates.push((local.clone(), stamp)),
+                Ok(None) => kept += 1,
                 Err(e) => {
                     kept += 1;
                     self.log(
@@ -4994,6 +5006,15 @@ impl Engine {
             self.add_downloads_to_listings(&a, &downloaded);
         }
         let no_download = self.plan_no_download(&a, resync, &ondemand_rules)?;
+        // Without the files that Koofr refuses, the lists can be empty. Bisync
+        // refuses empty lists at each sync, but not in a resync. The lists have
+        // no history, so the resync loses no delete.
+        let resync = resync
+            || (a.provider == "koofr"
+                && crate::listings::empty(
+                    &Settings::bisync_dir(),
+                    &session_name(&a.local_dir, &a.remote_fs()),
+                ));
         let files_before = take_files(&a);
         let mut params = json!({
             "path1": a.local_dir,
@@ -5096,7 +5117,6 @@ impl Engine {
         if a.provider != "koofr" {
             return Ok(Vec::new());
         }
-        self.refused_types.retain(|_, refused| refused.is_some());
         let v = self.rc.call(
             "operations/list",
             json!({
@@ -5111,15 +5131,19 @@ impl Engine {
         )?;
         let dir = Settings::bisync_dir();
         let session = session_name(&a.local_dir, &a.remote_fs());
-        let list = |side: &str| dir.join(format!("{session}.{side}.lst"));
-        let listed_here = crate::listings::entries(&list("path1"));
-        let listed_online = crate::listings::entries(&list("path2"));
-        let known: HashSet<String> = a.no_download.iter().map(|p| nfc(p)).collect();
+        let [listed_here, listed_online] =
+            crate::listings::prior(&dir, &session).map(|list| crate::listings::entries(&list));
+        let known: HashSet<String> = a.no_download.iter().map(|p| fold(p)).collect();
+        // Koofr does not see the letter case of a name, but bisync does.
+        let mut names_here: HashMap<String, Vec<String>> = HashMap::new();
+        for path in take_files(a).files.into_keys() {
+            names_here.entry(fold(&path)).or_default().push(path);
+        }
         let last_here: HashSet<String> = self
             .runtimes
             .get(&a.id)
             .and_then(|r| r.last_files.as_ref())
-            .map(|s| s.files.keys().map(|p| nfc(p)).collect())
+            .map(|s| s.files.keys().map(|p| fold(p)).collect())
             .unwrap_or_default();
         let time = |t: Option<std::time::SystemTime>| {
             t.and_then(|t| jiff::Timestamp::try_from(t).ok())
@@ -5164,28 +5188,52 @@ impl Engine {
                     }
                 }
             };
-            let is_known = known.contains(&key);
-            if !koofr::needs_download(here, is_known, resync, online_unchanged)
-                || !self.download_refused(a, path)
+            // The names on this computer with a different letter case. Bisync
+            // takes them as other files, and an upload would overwrite the
+            // online file. They stay out until the names are the same.
+            let folded = fold(path);
+            let other_case: Vec<&String> = names_here
+                .get(&folded)
+                .into_iter()
+                .flatten()
+                .filter(|p| nfc(p) != key)
+                .collect();
+            let is_known = known.contains(&folded);
+            if other_case.is_empty()
+                && !koofr::needs_download(here, is_known, resync, online_unchanged)
             {
+                continue;
+            }
+            // After another error, this sync stops: without the file, bisync
+            // loses its history, and the next sync makes a conflict copy.
+            let refused = self.download_refused(a, path).map_err(|e| {
+                anyhow::anyhow!(tf(
+                    "Cannot sync \"{file}\": {error}",
+                    &[("file", path), ("error", &format!("{e:#}"))],
+                ))
+            })?;
+            if !refused {
                 continue;
             }
             // One message for each file, and one more when a local version
             // comes later: it does not upload.
-            let on_disk = here != Here::Missing;
-            if !is_known || (on_disk && !last_here.contains(&key)) {
+            let on_disk = here != Here::Missing || !other_case.is_empty();
+            if !is_known || (on_disk && !last_here.contains(&folded)) {
                 self.log(Some(&a.id), no_download_message(path, on_disk));
             }
             found.insert(path.to_string());
+            found.extend(other_case.into_iter().cloned());
         }
         // The files leave the lists of bisync too: else they count as deletes.
         if !resync && !found.is_empty() && !crate::listings::locked(&dir, &session) {
-            let paths = found.iter().map(|p| nfc(p)).collect();
-            for side in ["path1", "path2"] {
-                if let Err(e) = crate::listings::remove_lines(&list(side), &paths) {
-                    eprintln!("DriveCraft: cannot change the bisync lists: {e}");
-                }
-            }
+            // An error stops this sync (`remove_lines`).
+            let paths = found.iter().map(|p| fold(p)).collect();
+            crate::listings::remove_lines(&dir, &session, &paths).map_err(|e| {
+                anyhow::anyhow!(tf(
+                    "Cannot save the file list: {error}",
+                    &[("error", &e.to_string())],
+                ))
+            })?;
         }
         let rules = found
             .iter()
@@ -5221,13 +5269,13 @@ impl Engine {
     /// True when Koofr does not let DriveCraft download files of the type of
     /// `path`, an online file. It reads the first byte of the file, once for
     /// each type after each start: the types are not documented, and another
-    /// plan can have other rules. Any other error counts as a refusal for
-    /// this sync only: the file then stays where it is.
-    fn download_refused(&mut self, a: &Account, path: &str) -> bool {
+    /// plan can have other rules. Any other error tells nothing about the
+    /// type: the caller must not download, exclude, or free the file.
+    fn download_refused(&mut self, a: &Account, path: &str) -> Result<bool> {
         let kind = koofr::file_type(path).unwrap_or_else(|| path.to_string());
         let key = (a.id.clone(), kind);
         if let Some(refused) = self.refused_types.get(&key) {
-            return refused.unwrap_or(true);
+            return Ok(*refused);
         }
         let read = rclone_command(&self.binary)
             .arg("cat")
@@ -5241,12 +5289,14 @@ impl Engine {
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
-            .output();
-        let refused = read.ok().and_then(|out| {
-            koofr::refusal(out.status.success(), &String::from_utf8_lossy(&out.stderr))
-        });
+            .output()?;
+        let error = String::from_utf8_lossy(&read.stderr);
+        let Some(refused) = koofr::refusal(read.status.success(), &error) else {
+            let last = error.lines().rev().find(|l| !l.trim().is_empty());
+            bail!(last.unwrap_or("rclone cat").trim().to_string());
+        };
         self.refused_types.insert(key, refused);
-        refused.unwrap_or(true)
+        Ok(refused)
     }
 
     fn poll_job(&mut self) {
@@ -5461,6 +5511,18 @@ impl Engine {
         self.save();
     }
 
+    /// A file in `folder` ("" for the account) that does not sync
+    /// (`Account::local_files_not_in_sync`) and is not the same as online, or
+    /// that DriveCraft cannot compare: its changes are perhaps only here.
+    fn change_only_here(&self, a: &Account, folder: &str) -> Option<String> {
+        a.local_files_not_in_sync(folder, self.settings.download_blocked_files)
+            .into_iter()
+            .find(|file| {
+                !ondemand::stamp(&a.local_dir, file)
+                    .is_some_and(|stamp| self.same_online(a, file, stamp).unwrap_or(false))
+            })
+    }
+
     /// Applies the switch changes of an account. The local copies of
     /// folders that no longer sync are deleted. A successful sync ran
     /// before this, so the files are also online.
@@ -5473,12 +5535,7 @@ impl Engine {
             return;
         };
         for folder in &a.pending_unpin {
-            let files = a.local_files_not_in_sync(folder, self.settings.download_blocked_files);
-            let only_here = files.iter().find(|file| {
-                !ondemand::stamp(&a.local_dir, file)
-                    .is_some_and(|stamp| self.same_online(&a, file, stamp).unwrap_or(false))
-            });
-            if let Some(file) = only_here {
+            if let Some(file) = &self.change_only_here(&a, folder) {
                 if let Some(account) = self.settings.account_mut(id) {
                     account.pending_unpin.remove(folder);
                 }
@@ -5589,8 +5646,7 @@ impl Engine {
                 // A type that `plan_no_download` does not know yet. It knows
                 // the type from now on, and excludes the file.
                 let kind = koofr::file_type(&name).unwrap_or_else(|| name.clone());
-                let new_type =
-                    self.refused_types.insert((id.clone(), kind), Some(true)) != Some(Some(true));
+                let new_type = self.refused_types.insert((id.clone(), kind), true) != Some(true);
                 if account.no_download.insert(name.clone()) || new_type {
                     sync.newly_blocked += 1;
                     settings_changed = true;

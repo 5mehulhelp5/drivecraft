@@ -50,17 +50,9 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
     if cfg!(windows) {
         out.push(home.join("iCloudDrive"));
     }
-    // The desktop can have another place or name (OneDrive on Windows, the
-    // language on Linux).
     // Only a folder that exists: `check_local_dir` refuses the folders around
     // it too, and the desktop is a correct folder for an account.
-    out.extend(
-        [Some(home.join("Desktop")), dirs::desktop_dir()]
-            .into_iter()
-            .flatten()
-            .map(|desktop| desktop.join("Koofr"))
-            .filter(|dir| dir.exists()),
-    );
+    out.extend(koofr_folders(home).into_iter().filter(|dir| dir.exists()));
     // The default folders of the apps of pCloud, kDrive, and Yandex Disk.
     for name in [
         "pCloud Drive",
@@ -74,6 +66,19 @@ pub fn folders(home: &Path) -> Vec<PathBuf> {
         out.push(home.join(name));
     }
     out
+}
+
+/// The folders that the Koofr app uses, also when they do not exist. An
+/// account must not make one of them: DriveCraft would refuse it at the next
+/// sync, because it looks like the folder of the app.
+pub fn koofr_folders(home: &Path) -> Vec<PathBuf> {
+    // The desktop can have another place or name (OneDrive on Windows, the
+    // language on Linux).
+    [Some(home.join("Desktop")), dirs::desktop_dir()]
+        .into_iter()
+        .flatten()
+        .map(|desktop| desktop.join("Koofr"))
+        .collect()
 }
 
 /// The places where the Nextcloud desktop client writes `nextcloud.cfg`.
@@ -204,6 +209,11 @@ mod tests {
         assert!(!folders(&home).contains(&koofr), "no Koofr app");
         let check = |dir: &Path| crate::settings::check_local_dir(dir, &home, &[]);
         assert!(check(&desktop).is_ok(), "the desktop is a correct folder");
+        assert!(check(&koofr).is_err(), "the app could make this folder");
+        assert_eq!(
+            crate::settings::new_account_dir(&desktop, "Koofr", &koofr_folders(&home)),
+            desktop.join("Koofr 2")
+        );
 
         fs::create_dir_all(&koofr).unwrap();
         assert!(folders(&home).contains(&koofr));

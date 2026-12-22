@@ -282,6 +282,17 @@ fn check_accounts_folder_with(
 /// Refuses local folders that must not hold a synced copy. `other_accounts`
 /// are the folders of the other DriveCraft accounts.
 pub fn check_local_dir(dir: &Path, home: &Path, other_accounts: &[PathBuf]) -> Result<()> {
+    // `folders` has the folder of the Koofr app only when it exists.
+    let real = resolve(dir);
+    for other in crate::other_clients::koofr_folders(home) {
+        if real.starts_with(resolve(&other)) {
+            bail!(tf(
+                "A different cloud app syncs {folder}. Two apps must not sync the same folder. \
+                 Select a different folder, or sign out of the other app first.",
+                &[("folder", &other.display().to_string())]
+            ));
+        }
+    }
     check_local_dir_with(
         dir,
         home,
@@ -849,7 +860,8 @@ impl Account {
 
     /// The files under `folder` that are on this computer but do not sync,
     /// because a rule excludes them: the online version cannot download.
-    /// Their local changes are perhaps only here.
+    /// Their local changes are perhaps only here. An empty `folder` gives the
+    /// files of all the folders that sync.
     pub fn local_files_not_in_sync(
         &self,
         folder: &str,
@@ -857,6 +869,13 @@ impl Account {
     ) -> Vec<String> {
         use crate::ondemand::{Local, local_kind};
         let folder = nfc(folder);
+        let inside = |p: &str| {
+            if folder.is_empty() {
+                self.is_synced_path(p)
+            } else {
+                is_strictly_under(&nfc(p), &folder)
+            }
+        };
         let blocked = self
             .blocked_files
             .iter()
@@ -865,7 +884,7 @@ impl Account {
             .iter()
             .chain(&self.skipped_files)
             .chain(blocked)
-            .filter(|p| is_strictly_under(&nfc(p), &folder))
+            .filter(|p| inside(p))
             .filter(|p| matches!(local_kind(&self.local_dir, p), Local::File | Local::Other))
             .cloned()
             .collect()
@@ -1891,6 +1910,11 @@ mod tests {
         );
         assert_eq!(s.local_files_not_in_sync("Docs", true), ["Docs/page.html"]);
         assert!(s.local_files_not_in_sync("Docs2", false).is_empty());
+        // All the folders that sync, for the sign-out.
+        assert_eq!(
+            s.local_files_not_in_sync("", false),
+            ["Docs/page.html", "Docs/virus.zip"]
+        );
         assert!(
             !s.filter_rules(false).contains("page.html"),
             "its rule goes in `_filter`"
