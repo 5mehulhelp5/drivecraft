@@ -45,8 +45,10 @@
 	Cannot copy "{file}": {reason}	Kan "{file}" niet kopiëren: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Kan de toegang tot het rclone-bestand {file} niet beperken: {error}
 	Cannot restore the old keys: {error}	Kan de oude sleutels niet herstellen: {error}
+	Cannot set the speed limit: {error}	Kan de snelheidslimiet niet instellen: {error}
 	Client ID	Client-ID
 	Client secret	Clientgeheim
+	Download limit	Downloadlimiet
 	DriveCraft keeps the client secret on this computer	DriveCraft bewaart het clientgeheim op deze computer
 	DriveCraft keeps the key on this computer	DriveCraft bewaart de sleutel op deze computer
 	DriveCraft keeps the keys on this computer	DriveCraft bewaart de sleutels op deze computer
@@ -58,6 +60,8 @@
 	Make a new project in Google Cloud, for example "DriveCraft".	Maak een nieuw project in Google Cloud, bijvoorbeeld "DriveCraft".
 	Make an API key	Een API-sleutel maken
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Maak een OAuth-client van het type "Desktop-app". Kopieer de client-ID en het clientgeheim.
+	MB/s	MB/s
+	No limit	Geen limiet
 	Open the page	De pagina openen
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Plak ze hieronder, en klik op Aanmelden. Google toont dat het de app niet heeft geverifieerd: dat klopt, want u hebt hem gemaakt. Klik op "Geavanceerd" en daarna op de naam van uw app.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publiceer de app. Als u hem niet publiceert, beëindigt Google de aanmelding na 7 dagen.
@@ -73,6 +77,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	De toegangssleutel werkt niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt met een nieuwe sleutel.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	De toegangssleutel van "{name}" werkt niet. Meld je opnieuw aan met een nieuwe sleutel om de synchronisatie voort te zetten.
 	The client ID or the client secret is not valid.	De client-ID of het clientgeheim is niet geldig.
+	The highest download speed, for all accounts together. 0 is no limit.	De hoogste downloadsnelheid voor alle accounts samen. 0 is geen limiet.
+	The highest upload speed, for all accounts together. 0 is no limit.	De hoogste uploadsnelheid voor alle accounts samen. 0 is geen limiet.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	De server accepteert de sleutel van deze computer niet. De synchronisatie van dit account wacht tot je je opnieuw aanmeldt.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	De server van "{name}" accepteert de sleutel van deze computer niet. Meld je opnieuw aan om de synchronisatie voort te zetten.
 	The sync starts after the sync that runs now.	De synchronisatie start na de synchronisatie die nu loopt.
@@ -83,6 +89,7 @@
 	Type a new access key. The server and the bucket stay the same.	Typ een nieuwe toegangssleutel. De server en de bucket blijven hetzelfde.
 	Type the API key.	Typ de API-sleutel.
 	Type the access key ID and the secret access key.	Typ de toegangssleutel-ID en de geheime toegangssleutel.
+	Upload limit	Uploadlimiet
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Gebruik opslag die met het S3-protocol werkt, bijvoorbeeld Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner of MinIO. De bucket moet bestaan: DriveCraft maakt geen buckets.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	een ander programma wijzigt nu .ssh/authorized_keys op de server. Probeer het later opnieuw.
 	bucket/folder	bucket/map

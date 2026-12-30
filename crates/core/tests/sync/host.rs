@@ -18,7 +18,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
 use drivecraft_core::base_dirs::TEST_HOME;
-use drivecraft_core::{Command, Event};
+use drivecraft_core::{Command, Event, Prefs, Settings};
 use serde::{Deserialize, Serialize};
 
 /// The file that makes a folder a test folder. The host refuses any other.
@@ -52,6 +52,8 @@ pub enum Cmd {
     SetFolder(String, PathBuf),
     SignInAgain(String),
     CancelSignIn,
+    /// The upload and the download limit, in KiB for each second.
+    SetLimits(u64, u64),
 }
 
 impl From<Cmd> for Command {
@@ -61,6 +63,11 @@ impl From<Cmd> for Command {
             Cmd::Sync(id) => Command::SyncAccount(id),
             Cmd::SignInAgain(id) => Command::SignInAgain(id),
             Cmd::CancelSignIn => Command::CancelSignIn,
+            Cmd::SetLimits(upload, download) => Command::UpdatePrefs(Prefs {
+                upload_limit_kib: upload,
+                download_limit_kib: download,
+                ..Prefs::from_settings(&Settings::default())
+            }),
             Cmd::Resync(id) => Command::ForceResync(id),
             Cmd::Download(files) => Command::DownloadFiles(files),
             Cmd::Open(file) => Command::OpenPlaceholder(file),
@@ -289,6 +296,12 @@ impl Host {
     pub fn rclone_pid(&self) -> Option<u32> {
         let v = self.rclone_call("core/pid")?;
         v["pid"].as_u64().map(|pid| pid as u32)
+    }
+
+    /// The speed limits that rclone uses, for example "512Ki:off".
+    pub fn speed_limit(&self) -> Option<String> {
+        let v = self.rclone_call("core/bwlimit")?;
+        v["rate"].as_str().map(str::to_string)
     }
 
     /// True while rclone copies a file.

@@ -45,8 +45,10 @@
 	Cannot copy "{file}": {reason}	"{file}" kopyalanamıyor: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	{file} rclone dosyasına erişim sınırlanamıyor: {error}
 	Cannot restore the old keys: {error}	Eski anahtarlar geri yüklenemiyor: {error}
+	Cannot set the speed limit: {error}	Hız sınırı ayarlanamıyor: {error}
 	Client ID	İstemci kimliği
 	Client secret	İstemci gizli anahtarı
+	Download limit	İndirme sınırı
 	DriveCraft keeps the client secret on this computer	DriveCraft istemci gizli anahtarını bu bilgisayarda saklar
 	DriveCraft keeps the key on this computer	DriveCraft anahtarı bu bilgisayarda saklar
 	DriveCraft keeps the keys on this computer	DriveCraft anahtarları bu bilgisayarda saklar
@@ -58,6 +60,8 @@
 	Make a new project in Google Cloud, for example "DriveCraft".	Google Cloud'da yeni bir proje oluşturun, örneğin "DriveCraft".
 	Make an API key	API anahtarı oluştur
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	"Masaüstü uygulaması" türünde bir OAuth istemcisi oluşturun. İstemci kimliğini ve istemci gizli anahtarını kopyalayın.
+	MB/s	MB/sn
+	No limit	Sınır yok
 	Open the page	Sayfayı aç
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Bunları aşağıya yapıştırın ve Oturum aç'a tıklayın. Google uygulamayı doğrulamadığını gösterir: bu doğrudur, çünkü uygulamayı siz oluşturdunuz. "Gelişmiş"e, sonra uygulamanızın adına tıklayın.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Uygulamayı yayınlayın. Yayınlamazsanız Google oturumu 7 gün sonra sonlandırır.
@@ -73,6 +77,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Erişim anahtarı çalışmıyor. Bu hesabın eşitlemesi, yeni bir anahtarla yeniden oturum açana kadar bekler.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	"{name}" hesabının erişim anahtarı çalışmıyor. Eşitlemeye devam etmek için yeni bir anahtarla yeniden oturum açın.
 	The client ID or the client secret is not valid.	İstemci kimliği veya istemci gizli anahtarı geçerli değil.
+	The highest download speed, for all accounts together. 0 is no limit.	Tüm hesapların toplamı için en yüksek indirme hızı. 0, sınır olmadığı anlamına gelir.
+	The highest upload speed, for all accounts together. 0 is no limit.	Tüm hesapların toplamı için en yüksek yükleme hızı. 0, sınır olmadığı anlamına gelir.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Sunucu bu bilgisayarın anahtarını kabul etmiyor. Bu hesabın eşitlemesi, yeniden oturum açana kadar bekler.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	"{name}" hesabının sunucusu bu bilgisayarın anahtarını kabul etmiyor. Eşitlemeye devam etmek için yeniden oturum açın.
 	The sync starts after the sync that runs now.	Eşitleme, şu anki eşitleme bittikten sonra başlar.
@@ -83,6 +89,7 @@
 	Type a new access key. The server and the bucket stay the same.	Yeni bir erişim anahtarı yazın. Sunucu ve bucket aynı kalır.
 	Type the API key.	API anahtarını yazın.
 	Type the access key ID and the secret access key.	Erişim anahtarı kimliğini ve gizli erişim anahtarını yazın.
+	Upload limit	Yükleme sınırı
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	S3 protokolüyle çalışan bir depolama kullanın, örneğin Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner veya MinIO. Bucket mevcut olmalıdır: DriveCraft bucket oluşturmaz.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	başka bir program şu anda sunucudaki .ssh/authorized_keys dosyasını değiştiriyor. Daha sonra yeniden deneyin.
 	bucket/folder	bucket/klasör

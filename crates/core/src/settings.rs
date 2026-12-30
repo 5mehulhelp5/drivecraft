@@ -37,6 +37,11 @@ pub struct Settings {
     /// example on a second disk. None means `~/DriveCraft`. A change does
     /// not move the folders of the accounts that exist.
     pub accounts_folder: Option<PathBuf>,
+    /// The highest upload speed in KiB for each second, for all accounts
+    /// together: one rclone does all transfers. 0 is no limit.
+    pub upload_limit_kib: u64,
+    /// The highest download speed, as `upload_limit_kib`.
+    pub download_limit_kib: u64,
     /// The accounts, in the order of the sidebar.
     pub accounts: Vec<Account>,
 }
@@ -50,8 +55,29 @@ impl Default for Settings {
             start_at_login: true,
             check_updates: true,
             accounts_folder: None,
+            upload_limit_kib: 0,
+            download_limit_kib: 0,
             accounts: Vec::new(),
         }
+    }
+}
+
+/// The highest value of a speed limit (1000 MB/s).
+pub const MAX_SPEED_LIMIT_KIB: u64 = 1000 * 1024;
+
+impl Settings {
+    /// The speed limits in the format of rclone (`--bwlimit`, and the `rate`
+    /// of `core/bwlimit`): "upload:download".
+    pub fn speed_limit(&self) -> String {
+        let rate = |kib: u64| match kib.min(MAX_SPEED_LIMIT_KIB) {
+            0 => "off".to_string(),
+            kib => format!("{kib}Ki"),
+        };
+        format!(
+            "{}:{}",
+            rate(self.upload_limit_kib),
+            rate(self.download_limit_kib)
+        )
     }
 }
 
@@ -2004,6 +2030,16 @@ mod tests {
         assert!(old.start_at_login, "settings of an older version");
         let (off, _) = Settings::parse("start_at_login = false\n").unwrap();
         assert!(!off.start_at_login);
+    }
+
+    #[test]
+    fn the_speed_limit_is_off_unless_the_file_sets_it() {
+        let (old, _) = Settings::parse("sync_interval_minutes = 10\n").unwrap();
+        assert_eq!(old.speed_limit(), "off:off", "settings of an older version");
+        let (up, _) = Settings::parse("upload_limit_kib = 1536\n").unwrap();
+        assert_eq!(up.speed_limit(), "1536Ki:off");
+        let (down, _) = Settings::parse("download_limit_kib = 512\n").unwrap();
+        assert_eq!(down.speed_limit(), "off:512Ki");
     }
 
     #[test]

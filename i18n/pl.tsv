@@ -45,8 +45,10 @@
 	Cannot copy "{file}": {reason}	Nie można skopiować „{file}”: {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Nie można ograniczyć dostępu do pliku rclone {file}: {error}
 	Cannot restore the old keys: {error}	Nie można przywrócić starych kluczy: {error}
+	Cannot set the speed limit: {error}	Nie można ustawić limitu prędkości: {error}
 	Client ID	Identyfikator klienta
 	Client secret	Tajny klucz klienta
+	Download limit	Limit pobierania
 	DriveCraft keeps the client secret on this computer	DriveCraft przechowuje tajny klucz klienta na tym komputerze
 	DriveCraft keeps the key on this computer	DriveCraft przechowuje klucz na tym komputerze
 	DriveCraft keeps the keys on this computer	DriveCraft przechowuje klucze na tym komputerze
@@ -58,6 +60,8 @@
 	Make a new project in Google Cloud, for example "DriveCraft".	Utwórz nowy projekt w Google Cloud, na przykład „DriveCraft”.
 	Make an API key	Utwórz klucz API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Utwórz klienta OAuth typu „Aplikacja komputerowa”. Skopiuj jego identyfikator klienta i tajny klucz klienta.
+	MB/s	MB/s
+	No limit	Bez limitu
 	Open the page	Otwórz stronę
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Wklej je poniżej i kliknij Zaloguj się. Google pokaże, że nie zweryfikował aplikacji: to prawidłowe, bo utworzyłeś ją sam. Kliknij „Zaawansowane”, a potem nazwę swojej aplikacji.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Opublikuj aplikację. Jeśli jej nie opublikujesz, Google zakończy logowanie po 7 dniach.
@@ -73,6 +77,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Klucz dostępu nie działa. Synchronizacja tego konta czeka, aż zalogujesz się ponownie z nowym kluczem.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Klucz dostępu konta „{name}” nie działa. Zaloguj się ponownie z nowym kluczem, aby kontynuować synchronizację.
 	The client ID or the client secret is not valid.	Identyfikator klienta lub tajny klucz klienta jest nieprawidłowy.
+	The highest download speed, for all accounts together. 0 is no limit.	Najwyższa prędkość pobierania dla wszystkich kont łącznie. 0 oznacza brak limitu.
+	The highest upload speed, for all accounts together. 0 is no limit.	Najwyższa prędkość wysyłania dla wszystkich kont łącznie. 0 oznacza brak limitu.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serwer nie akceptuje klucza tego komputera. Synchronizacja tego konta czeka, aż zalogujesz się ponownie.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serwer konta „{name}” nie akceptuje klucza tego komputera. Zaloguj się ponownie, aby kontynuować synchronizację.
 	The sync starts after the sync that runs now.	Synchronizacja rozpocznie się po trwającej synchronizacji.
@@ -83,6 +89,7 @@
 	Type a new access key. The server and the bucket stay the same.	Wpisz nowy klucz dostępu. Serwer i bucket pozostają bez zmian.
 	Type the API key.	Wpisz klucz API.
 	Type the access key ID and the secret access key.	Wpisz identyfikator klucza dostępu i tajny klucz dostępu.
+	Upload limit	Limit wysyłania
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Użyj magazynu zgodnego z protokołem S3, na przykład Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner lub MinIO. Bucket musi istnieć: DriveCraft nie tworzy bucketów.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	inny program zmienia teraz plik .ssh/authorized_keys na serwerze. Spróbuj ponownie później.
 	bucket/folder	bucket/folder

@@ -22,3 +22,4 @@ mod issues;
 mod letter_case;
 mod placeholders;
 mod resync;
+mod speed_limit;

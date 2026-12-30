@@ -255,6 +255,8 @@ pub struct Prefs {
     pub download_blocked_files: bool,
     pub start_at_login: bool,
     pub check_updates: bool,
+    pub upload_limit_kib: u64,
+    pub download_limit_kib: u64,
 }
 
 impl Prefs {
@@ -264,6 +266,8 @@ impl Prefs {
             download_blocked_files: s.download_blocked_files,
             start_at_login: s.start_at_login,
             check_updates: s.check_updates,
+            upload_limit_kib: s.upload_limit_kib,
+            download_limit_kib: s.download_limit_kib,
         }
     }
 }
@@ -3365,6 +3369,23 @@ impl Engine {
             // Turned on, they download the blocked files.
             self.settings.download_blocked_files = p.download_blocked_files;
             self.restart_rclone = true;
+        }
+        let old = self.settings.speed_limit();
+        self.settings.upload_limit_kib = p.upload_limit_kib.min(settings::MAX_SPEED_LIMIT_KIB);
+        self.settings.download_limit_kib = p.download_limit_kib.min(settings::MAX_SPEED_LIMIT_KIB);
+        let new = self.settings.speed_limit();
+        // The transfers that run change their speed at once. A new rclone
+        // gets the limits at its start (`rclone_env`).
+        if new != old
+            && let Err(e) = self.rc.call("core/bwlimit", json!({ "rate": new }))
+        {
+            self.error(
+                None,
+                tf(
+                    "Cannot set the speed limit: {error}",
+                    &[("error", &format!("{e:#}"))],
+                ),
+            );
         }
         self.save();
     }
@@ -8559,14 +8580,19 @@ fn log_config_error(log: &Path, level: &str, what: &str, error: &str) {
 
 /// The rclone options for all accounts, also from the settings, as
 /// environment variables. One switch covers each provider that can block files.
-fn rclone_env(settings: &Settings) -> Vec<(&'static str, &'static str)> {
+fn rclone_env(settings: &Settings) -> Vec<(&'static str, String)> {
     // Dropbox refuses single files of a batch while something else writes in
     // the account (`too_many_write_operations`). rclone v1.76.0 does not try
     // them again, and bisync stops. Without batches, it tries again.
-    let mut env = vec![("RCLONE_DROPBOX_BATCH_MODE", "off")];
+    let mut env = vec![
+        ("RCLONE_DROPBOX_BATCH_MODE", "off".to_string()),
+        // DriveCraft starts rclone again in some cases (`new_rclone`), and
+        // the new one must not transfer without the limits.
+        ("RCLONE_BWLIMIT", settings.speed_limit()),
+    ];
     if settings.download_blocked_files {
-        env.push(("RCLONE_ONEDRIVE_AV_OVERRIDE", "true"));
-        env.push(("RCLONE_DRIVE_ACKNOWLEDGE_ABUSE", "true"));
+        env.push(("RCLONE_ONEDRIVE_AV_OVERRIDE", "true".to_string()));
+        env.push(("RCLONE_DRIVE_ACKNOWLEDGE_ABUSE", "true".to_string()));
     }
     env
 }

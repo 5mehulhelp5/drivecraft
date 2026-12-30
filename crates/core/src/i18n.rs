@@ -178,6 +178,18 @@ pub fn integer(n: u64) -> String {
     I18N.format().integer(n)
 }
 
+/// A number with at most one decimal, for example "1.5" or "2", in the format
+/// of the system region.
+pub fn decimal(n: f64) -> String {
+    let n = (n * 10.0).round() / 10.0;
+    I18N.format().number(n, usize::from(n.fract() != 0.0))
+}
+
+/// The number that the user typed, in the format of the system region.
+pub fn parse_decimal(text: &str) -> Option<f64> {
+    I18N.format().parse(text).ok()
+}
+
 /// A size in bytes, for example "1.5 GB", in steps of 1024, with the decimal
 /// separator of the system region.
 pub fn bytes(n: u64) -> String {

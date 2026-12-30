@@ -45,8 +45,10 @@
 	Cannot copy "{file}": {reason}	Impossible de copier « {file} » : {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Impossible de limiter l'accès au fichier rclone {file} : {error}
 	Cannot restore the old keys: {error}	Impossible de restaurer les anciennes clés : {error}
+	Cannot set the speed limit: {error}	Impossible de définir la limite de vitesse : {error}
 	Client ID	ID client
 	Client secret	Code secret du client
+	Download limit	Limite de téléchargement
 	DriveCraft keeps the client secret on this computer	DriveCraft garde le code secret du client sur cet ordinateur
 	DriveCraft keeps the key on this computer	DriveCraft garde la clé sur cet ordinateur
 	DriveCraft keeps the keys on this computer	DriveCraft garde les clés sur cet ordinateur
@@ -58,6 +60,8 @@
 	Make a new project in Google Cloud, for example "DriveCraft".	Créez un nouveau projet dans Google Cloud, par exemple « DriveCraft ».
 	Make an API key	Créer une clé API
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Créez un client OAuth de type « Application de bureau ». Copiez son ID client et son code secret.
+	MB/s	Mo/s
+	No limit	Aucune limite
 	Open the page	Ouvrir la page
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Collez-les ci-dessous, puis cliquez sur Se connecter. Google indique qu'il n'a pas validé l'app : c'est normal, car vous l'avez créée. Cliquez sur « Paramètres avancés », puis sur le nom de votre app.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Publiez l'app. Si vous ne la publiez pas, Google met fin à la connexion après 7 jours.
@@ -73,6 +77,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	La clé d'accès ne fonctionne pas. La synchronisation de ce compte attend que vous vous reconnectiez avec une nouvelle clé.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	La clé d'accès de « {name} » ne fonctionne pas. Reconnectez-vous avec une nouvelle clé pour continuer la synchronisation.
 	The client ID or the client secret is not valid.	L'ID client ou le code secret du client n'est pas valide.
+	The highest download speed, for all accounts together. 0 is no limit.	La vitesse de téléchargement maximale pour l’ensemble des comptes. 0 signifie aucune limite.
+	The highest upload speed, for all accounts together. 0 is no limit.	La vitesse d’envoi maximale pour l’ensemble des comptes. 0 signifie aucune limite.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Le serveur n'accepte pas la clé de cet ordinateur. La synchronisation de ce compte attend que vous vous reconnectiez.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Le serveur de « {name} » n'accepte pas la clé de cet ordinateur. Reconnectez-vous pour continuer la synchronisation.
 	The sync starts after the sync that runs now.	La synchronisation commence après la synchronisation en cours.
@@ -83,6 +89,7 @@
 	Type a new access key. The server and the bucket stay the same.	Saisissez une nouvelle clé d'accès. Le serveur et le bucket restent les mêmes.
 	Type the API key.	Saisissez la clé API.
 	Type the access key ID and the secret access key.	Saisissez l'ID de clé d'accès et la clé d'accès secrète.
+	Upload limit	Limite d’envoi
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Utilisez un stockage compatible avec le protocole S3, par exemple Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner ou MinIO. Le bucket doit exister : DriveCraft ne crée pas de buckets.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	un autre programme modifie .ssh/authorized_keys sur le serveur en ce moment. Réessayez plus tard.
 	bucket/folder	bucket/dossier

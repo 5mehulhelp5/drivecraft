@@ -448,6 +448,8 @@ struct App {
 
     // The forms.
     form_interval: u64,
+    /// The upload and the download limit, in KiB for each second.
+    form_limits: [u64; 2],
     /// The account name in the Account tab, while the user edits it.
     form_name: Option<(String, String)>,
     /// The account that waits for a second click on "Sign out".
@@ -613,6 +615,7 @@ impl App {
             sync_waiting: HashSet::new(),
             activity: VecDeque::new(),
             form_interval: 10,
+            form_limits: [0; 2],
             form_name: None,
             sign_out: None,
             about: None,
@@ -916,6 +919,7 @@ impl App {
         }
         if first {
             self.form_interval = s.sync_interval_minutes;
+            self.form_limits = [s.upload_limit_kib, s.download_limit_kib];
         }
         // Forget the state of removed accounts.
         let ids: HashSet<String> = s.accounts.iter().map(|a| a.id.clone()).collect();
@@ -1978,6 +1982,41 @@ mod preview {
         );
     }
 
+    /// The user types a speed limit: "No limit" becomes a number, and "Apply"
+    /// comes directly under the two fields.
+    #[test]
+    fn a_speed_limit_from_the_keyboard() {
+        use egui::accesskit::Role;
+        english();
+        let size = egui::vec2(980.0, 660.0);
+        let mut harness = Harness::builder().with_size(size).build_ui_state(
+            |ui, app: &mut App| {
+                theme::install(ui.ctx());
+                app.draw(ui);
+            },
+            demo_app(Page::Settings),
+        );
+        harness.run_steps(5);
+        assert!(harness.query_by_label("Apply").is_none());
+        for (text, kib) in [("0.5", 512), ("0.01", 102), ("9999", 1000 * 1024), ("0", 0)] {
+            harness
+                .get_by_role_and_label(Role::SpinButton, "Upload limit")
+                .click();
+            harness.run_steps(3);
+            harness.event(egui::Event::Text(text.into()));
+            harness.run_steps(2);
+            harness.key_press(egui::Key::Enter);
+            harness.run_steps(3);
+            assert_eq!(harness.state().form_limits, [kib, 0], "{text}");
+            assert_eq!(harness.query_by_label("Apply").is_some(), kib > 0);
+            if kib > 0 {
+                let field = harness.get_by_role_and_label(Role::SpinButton, "Download limit");
+                let gap = harness.get_by_label("Apply").rect().top() - field.rect().bottom();
+                assert!((0.0..60.0).contains(&gap), "Apply is {gap} under the field");
+            }
+        }
+    }
+
     /// The frames of `docs/demo.gif`: one more account, from the sign-in to the end of its first sync.
     /// Run it with `cargo test -p drivecraft demo_frames -- --ignored`, then `scripts/demo-gif.sh`.
     #[test]
@@ -2175,6 +2214,13 @@ mod preview {
             });
             shoot("activity-syncing", busy, dark);
             shoot("settings", demo_app(Page::Settings), dark);
+            // A new download limit that waits for "Apply".
+            let mut limits = demo_app(Page::Settings);
+            if let Some(s) = &mut limits.settings {
+                s.upload_limit_kib = 1536;
+            }
+            limits.form_limits = [1536, 10 * 1024];
+            shoot("settings-speed-limits", limits, dark);
             // A folder for new accounts on a second disk: "Use default"
             // shows next to "Change…".
             let mut custom_folder = demo_app(Page::Settings);
@@ -2394,7 +2440,9 @@ mod preview {
                 shoot("account-sign-out", confirm, width);
                 shoot("overview-conflicts", demo_conflicts(false), width);
                 shoot("overview-conflict-window", demo_conflicts(true), width);
-                shoot("settings", demo_app(Page::Settings), width);
+                let mut settings = demo_app(Page::Settings);
+                settings.form_limits = [1536, 0];
+                shoot("settings", settings, width);
                 let mut about = demo_app(Page::Settings);
                 about.about = Some(about::AboutTab::About);
                 shoot("about", about, width);

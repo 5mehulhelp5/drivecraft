@@ -9,8 +9,8 @@ use std::path::{Path, PathBuf};
 
 use drivecraft_core::i18n::{self, t, tc, tf, tn, tnf};
 use drivecraft_core::{
-    Account, ChangeKind, Command, KeepState, Prefs, SignIn, SignInStep, Step, Transfer,
-    available_providers, provider, provider_label,
+    Account, ChangeKind, Command, KeepState, MAX_SPEED_LIMIT_KIB, Prefs, SignIn, SignInStep, Step,
+    Transfer, available_providers, provider, provider_label,
 };
 use eframe::egui::{
     self, Align, Align2, Color32, CornerRadius, CursorIcon, Frame, Id, Layout, Margin, Rect,
@@ -1397,33 +1397,47 @@ fn settings(app: &mut App, ui: &mut Ui) {
                 t("Sync every"),
                 t("How often DriveCraft checks each account for changes."),
                 |ui, label| {
-                    // DragValue puts its parts from left to right, so in a
-                    // right-to-left language the unit goes before the number
-                    // (on its left).
                     let value = egui::DragValue::new(&mut app.form_interval).range(1..=1440);
-                    let value = if bidi::rtl(ui) {
-                        // A gap in place of the space: a right-to-left part
-                        // drops a space at its edge.
-                        let gap = egui::Atom::paint(vec2(4.0, 0.0), |_, _| {});
-                        value.prefix((t("min"), gap))
-                    } else {
-                        value.suffix(format!(" {}", t("min")))
-                    };
-                    ui.add(value).labelled_by(label);
+                    ui.add(with_unit(ui, value, t("min"))).labelled_by(label);
                 },
             );
             if app.form_interval != s.sync_interval_minutes {
-                ui.add_space(8.0);
-                ui.with_layout(bidi::end_layout(ui, Align::Center), |ui| {
-                    if primary(ui, true, t("Apply")).clicked() {
+                match apply_or_cancel(ui) {
+                    Some(true) => {
                         let mut prefs = Prefs::from_settings(&s);
                         prefs.sync_interval_minutes = app.form_interval;
                         app.engine.send(Command::UpdatePrefs(prefs));
                     }
-                    if secondary(ui, true, t("Cancel")).clicked() {
-                        app.form_interval = s.sync_interval_minutes;
+                    Some(false) => app.form_interval = s.sync_interval_minutes,
+                    None => {}
+                }
+            }
+            widgets::separator(ui);
+            let [upload, download] = &mut app.form_limits;
+            speed_limit_row(
+                ui,
+                t("Upload limit"),
+                t("The highest upload speed, for all accounts together. 0 is no limit."),
+                upload,
+            );
+            widgets::separator(ui);
+            speed_limit_row(
+                ui,
+                t("Download limit"),
+                t("The highest download speed, for all accounts together. 0 is no limit."),
+                download,
+            );
+            let limits = [s.upload_limit_kib, s.download_limit_kib];
+            if app.form_limits != limits {
+                match apply_or_cancel(ui) {
+                    Some(true) => {
+                        let mut prefs = Prefs::from_settings(&s);
+                        [prefs.upload_limit_kib, prefs.download_limit_kib] = app.form_limits;
+                        app.engine.send(Command::UpdatePrefs(prefs));
                     }
-                });
+                    Some(false) => app.form_limits = limits,
+                    None => {}
+                }
             }
             widgets::separator(ui);
             accounts_folder_row(app, ui, &s);
@@ -1596,6 +1610,70 @@ fn language_menu(ui: &mut Ui, label: Id) {
 
 /// A settings row: the title and description on the left, controls on the right.
 /// `controls` gets the id of the title label, to name its control for screen readers.
+/// A number field with its unit after the number.
+fn with_unit<'a>(ui: &Ui, value: egui::DragValue<'a>, unit: &str) -> egui::DragValue<'a> {
+    // DragValue puts its parts from left to right, so in a right-to-left
+    // language the unit goes before the number (on its left).
+    if bidi::rtl(ui) {
+        // A gap in place of the space: a right-to-left part drops a space at
+        // its edge.
+        let gap = egui::Atom::paint(vec2(4.0, 0.0), |_, _| {});
+        value.prefix((unit.to_string(), gap))
+    } else {
+        value.suffix(format!(" {unit}"))
+    }
+}
+
+/// The buttons under a changed field: true for **Apply**, false for **Cancel**.
+fn apply_or_cancel(ui: &mut Ui) -> Option<bool> {
+    ui.add_space(8.0);
+    // Without the row, the layout takes all the height that is left.
+    ui.horizontal(|ui| {
+        ui.with_layout(bidi::end_layout(ui, Align::Center), |ui| {
+            let apply = primary(ui, true, t("Apply")).clicked();
+            let cancel = secondary(ui, true, t("Cancel")).clicked();
+            (apply || cancel).then_some(apply)
+        })
+        .inner
+    })
+    .inner
+}
+
+/// A speed limit from MB/s, in steps of 0.1 MB/s. A small number is the
+/// lowest limit, not 0: 0 is no limit.
+fn limit_kib(mb: f64) -> u64 {
+    if mb <= 0.0 {
+        return 0;
+    }
+    let mb = (mb * 10.0).round().max(1.0) / 10.0;
+    ((mb * 1024.0).round() as u64).min(MAX_SPEED_LIMIT_KIB)
+}
+
+fn speed_limit_row(ui: &mut Ui, title: &str, description: &str, kib: &mut u64) {
+    setting_row(ui, title, description, |ui, label| {
+        let limited = *kib > 0;
+        let value = egui::DragValue::from_get_set(|new| {
+            if let Some(mb) = new {
+                *kib = limit_kib(mb);
+            }
+            *kib as f64 / 1024.0
+        })
+        .range(0.0..=MAX_SPEED_LIMIT_KIB as f64 / 1024.0)
+        .speed(0.1)
+        .custom_formatter(|mb, _| match mb {
+            0.0 => t("No limit").to_string(),
+            mb => i18n::decimal(mb),
+        })
+        .custom_parser(i18n::parse_decimal);
+        let value = if limited {
+            with_unit(ui, value, t("MB/s"))
+        } else {
+            value
+        };
+        ui.add(value).labelled_by(label);
+    });
+}
+
 fn setting_row(ui: &mut Ui, title: &str, description: &str, controls: impl FnOnce(&mut Ui, Id)) {
     widgets::text_and_actions(
         ui,

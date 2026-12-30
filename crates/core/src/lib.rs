@@ -31,6 +31,6 @@ pub use engine::{Command, DownloadProgress, EngineHandle, Event, Notify, Prefs, 
 pub use providers::{
     Field, PROVIDERS, Provider, SignIn, Step, available_providers, provider, provider_label,
 };
-pub use settings::{Account, KeepState, Settings};
+pub use settings::{Account, KeepState, MAX_SPEED_LIMIT_KIB, Settings};
 pub use signin::SignInStep;
 pub use snapshot::{ChangeKind, FileChange};

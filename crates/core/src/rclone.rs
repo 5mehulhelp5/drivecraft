@@ -257,7 +257,7 @@ impl Rclone {
         cache_dir: &Path,
         log_file: &Path,
         session_file: &Path,
-        env: &[(&str, &str)],
+        env: &[(&str, String)],
     ) -> Result<Self> {
         // Another program can take the free port before rclone does. Then
         // rclone stops at once, and another port works.
@@ -279,7 +279,7 @@ impl Rclone {
         cache_dir: &Path,
         log_file: &Path,
         session_file: &Path,
-        env: &[(&str, &str)],
+        env: &[(&str, String)],
     ) -> Result<Result<Self, String>> {
         stop_previous(session_file);
 
@@ -297,7 +297,7 @@ impl Rclone {
             .arg("--log-level=INFO")
             .env("RCLONE_RC_USER", USER)
             .env("RCLONE_RC_PASS", &pass)
-            .envs(env.iter().copied())
+            .envs(env.iter().map(|(name, value)| (name, value)))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

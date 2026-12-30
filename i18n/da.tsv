@@ -45,8 +45,10 @@
 	Cannot copy "{file}": {reason}	Kan ikke kopiere "{file}": {reason}
 	Cannot limit the access to the rclone file {file}: {error}	Adgangen til rclone-filen {file} kan ikke begrænses: {error}
 	Cannot restore the old keys: {error}	De gamle nøgler kan ikke gendannes: {error}
+	Cannot set the speed limit: {error}	Kan ikke indstille hastighedsgrænsen: {error}
 	Client ID	Klient-id
 	Client secret	Klienthemmelighed
+	Download limit	Downloadgrænse
 	DriveCraft keeps the client secret on this computer	DriveCraft gemmer klienthemmeligheden på denne computer
 	DriveCraft keeps the key on this computer	DriveCraft gemmer nøglen på denne computer
 	DriveCraft keeps the keys on this computer	DriveCraft gemmer nøglerne på denne computer
@@ -58,6 +60,8 @@
 	Make a new project in Google Cloud, for example "DriveCraft".	Lav et nyt projekt i Google Cloud, for eksempel "DriveCraft".
 	Make an API key	Lav en API-nøgle
 	Make an OAuth client of the type "Desktop app". Copy its client ID and its client secret.	Lav en OAuth-klient af typen "Computerapp". Kopiér dens klient-id og dens klienthemmelighed.
+	MB/s	MB/s
+	No limit	Ingen grænse
 	Open the page	Åbn siden
 	Paste them below, and click Sign in. Google shows that it did not verify the app: this is correct, because you made it. Click "Advanced", then the name of your app.	Indsæt dem nedenfor, og klik på Log ind. Google viser, at den ikke har bekræftet appen: det er korrekt, fordi du har lavet den. Klik på "Avanceret", og derefter på navnet på din app.
 	Publish the app. If you do not publish it, Google ends the sign-in after 7 days.	Udgiv appen. Hvis du ikke udgiver den, afslutter Google login efter 7 dage.
@@ -73,6 +77,8 @@
 	The access key does not work. The sync of this account waits until you sign in again with a new key.	Adgangsnøglen virker ikke. Synkroniseringen af denne konto venter, indtil du logger ind igen med en ny nøgle.
 	The access key of "{name}" does not work. Sign in again with a new key to continue the sync.	Adgangsnøglen til "{name}" virker ikke. Log ind igen med en ny nøgle for at fortsætte synkroniseringen.
 	The client ID or the client secret is not valid.	Klient-id'et eller klienthemmeligheden er ikke gyldig.
+	The highest download speed, for all accounts together. 0 is no limit.	Den højeste downloadhastighed for alle konti tilsammen. 0 er ingen grænse.
+	The highest upload speed, for all accounts together. 0 is no limit.	Den højeste uploadhastighed for alle konti tilsammen. 0 er ingen grænse.
 	The server does not accept the key of this computer. The sync of this account waits until you sign in again.	Serveren accepterer ikke nøglen fra denne computer. Synkroniseringen af denne konto venter, indtil du logger ind igen.
 	The server of "{name}" does not accept the key of this computer. Sign in again to continue the sync.	Serveren for "{name}" accepterer ikke nøglen fra denne computer. Log ind igen for at fortsætte synkroniseringen.
 	The sync starts after the sync that runs now.	Synkroniseringen starter efter den synkronisering, der kører nu.
@@ -83,6 +89,7 @@
 	Type a new access key. The server and the bucket stay the same.	Skriv en ny adgangsnøgle. Serveren og bucket forbliver de samme.
 	Type the API key.	Skriv API-nøglen.
 	Type the access key ID and the secret access key.	Skriv adgangsnøgle-ID'et og den hemmelige adgangsnøgle.
+	Upload limit	Uploadgrænse
 	Use storage that works with the S3 protocol, for example Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner, or MinIO. The bucket must exist: DriveCraft does not make buckets.	Brug lagerplads, der virker med S3-protokollen, for eksempel Amazon S3, Cloudflare R2, Backblaze B2, Wasabi, Hetzner eller MinIO. Bucket skal findes: DriveCraft opretter ikke buckets.
 	another program changes .ssh/authorized_keys on the server now. Try again later.	et andet program ændrer .ssh/authorized_keys på serveren lige nu. Prøv igen senere.
 	bucket/folder	bucket/mappe
