@@ -88,6 +88,14 @@
     <control>keyboard</control>
   </supports>
   <releases>
+    <release version="0.35.0" date="2026-12-30">
+      <description>
+        <ul>
+          <li>Speed limits: Settings has an upload limit and a download limit, for all accounts together. A change applies at once, also to a sync that runs. The default is no limit.</li>
+          <li>Settings: the Apply button shows directly under the field that you change, without a large empty space.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.34.1" date="2026-12-26">
       <description>
         <ul>
